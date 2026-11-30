@@ -41,10 +41,12 @@ class FulfillmentResult:
 
 
 async def prompt_for_review(bot: Bot, order: Order) -> None:
-    """Ask for a concise, product-aware Tajik review after confirmed delivery."""
-    if not config.review_channel_id:
-        return
+    """Ask every customer for a review after confirmed delivery.
 
+    The review prompt is part of the customer experience and must not depend
+    on whether a public review channel is configured. Publishing the review
+    remains optional; post_review_announcement safely no-ops without a channel.
+    """
     async with get_session() as session:
         product = await get_product(session, order.product_id)
 
