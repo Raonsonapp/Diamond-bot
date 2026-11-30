@@ -46,7 +46,7 @@ async def post_review_announcement(
 
     lines += [
         "",
-        f"🎁 Маҳсулот: 💎 {product.diamonds}",
+        f"🎁 Маҳсулот: {product.display_name}",
         f"🆔 ID фармоиш: #{order.id}",
         "",
         f"🔥 Ин муштарӣ аллакай {purchase_count}-умин хариди худро анҷом дод. "
