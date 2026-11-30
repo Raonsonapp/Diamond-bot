@@ -765,7 +765,7 @@ async def admin_customer_wallet(message: Message) -> None:
     action = None
     if len(parts) == 3:
         raw_amount = parts[2]
-        if not re.fullmatch(r"[+-](?:\\d+(?:[.,]\\d{1,2})?|[.,]\\d{1,2})", raw_amount):
+        if not re.fullmatch(r"[+-](?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})", raw_amount):
             await message.answer("❌ Маблағро бо + ё - нависед. Мисол: <code>+100</code> ё <code>-50</code>")
             return
         try:
