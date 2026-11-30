@@ -1426,8 +1426,8 @@ async def choose_free_fire_product_type(callback: CallbackQuery, state: FSMConte
     if kind not in labels:
         await callback.answer("Бахш ёфт нашуд.", show_alert=True)
         return
-    if region != "СНГ" and kind not in {"diamonds", "packages"}:
-        await callback.answer("Ин бахш барои минтақаи СНГ дастрас аст.", show_alert=True)
+    if region != "СНГ" and kind not in {"diamonds", "packages", "levelup"}:
+        await callback.answer("Ин бахш барои ин минтақа дастрас нест.", show_alert=True)
         return
     await _open_catalog(
         callback, state, category,
