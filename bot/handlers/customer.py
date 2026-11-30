@@ -1191,7 +1191,7 @@ async def _begin_product_order(callback: CallbackQuery, state: FSMContext, produ
     await callback.message.answer(text, reply_markup=markup)
 
 
-@router.callback_query(F.data.regexp(r"^product:\\d+$"))
+@router.callback_query(F.data.regexp(r"^product:\d+$"))
 async def choose_product(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
     try:
