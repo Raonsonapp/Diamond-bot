@@ -108,6 +108,7 @@ async def _send_success_receipt(bot: Bot, orders: list[Order], products: dict[in
             title="Фармоиш бо муваффақият анҷом ёфт!",
             items=items,
             recipient_id=primary.ff_player_id,
+            player_name=primary.player_name,
             payment_method=method,
             when_text=when,
             amount_somoni=total,
