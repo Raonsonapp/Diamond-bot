@@ -2194,6 +2194,7 @@ async def show_receipt(callback: CallbackQuery) -> None:
             title="Фармоиш бо муваффақият анҷом ёфт!",
             items=items,
             recipient_id=order.ff_player_id,
+            player_name=order.player_name,
             payment_method=method,
             when_text=when,
             amount_somoni=total,
