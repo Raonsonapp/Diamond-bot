@@ -2208,7 +2208,8 @@ async def show_receipt(callback: CallbackQuery) -> None:
             f"Фармоиш №: <code>{order.id}</code>\n"
             f"Маҳсулот: {items_block}\n"
             f"ID: <code>{order.ff_player_id}</code>\n"
-            f"Усули пардохт: {method}\n"
+            + (f"Номи бозингар: <b>{html.escape(order.player_name)}</b>\n" if order.player_name else "")
+            + f"Усули пардохт: {method}\n"
             f"Сана: {when}\n"
             f"Маблағ: {total:.2f} сомонӣ\n\n"
             "🙏 Ташаккур барои харид!"
