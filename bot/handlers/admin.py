@@ -1433,48 +1433,66 @@ async def fzr_offers(message: Message) -> None:
 
 @router.message(Command("fzr_map_levelup"))
 async def fzr_map_levelup(message: Message) -> None:
-    """Safely map Level Up SKUs only when the live FazerCards match is unique."""
+    """Map Level Up products only to a unique exact package match in the correct region."""
     if not is_admin(message.from_user.id):
         await _reject_non_admin(message)
         return
 
     from bot.services.fazercards import FazerCardsError, get_topup_offers, list_topup_categories
 
-    await message.answer("🔎 Категорияҳо ва offer-ҳои воқеии FazerCards санҷида мешаванд...")
+    await message.answer("🔎 Категорияҳо ва пешниҳодҳои воқеии FazerCards санҷида мешаванд...")
     try:
         data = await list_topup_categories(limit=500)
         categories = data.get("items", [])
         async with get_session() as session:
-            cis_products = [
-                p for p in await list_active_products(session, category=ProductCategory.DIAMONDS)
-                if "level up" in p.name.lower()
-            ]
-            id_products = [
-                p for p in await list_active_products(session, category=ProductCategory.FF_INDONESIA)
-                if "level up" in p.name.lower()
-            ]
+            products_by_region = {
+                "СНГ": [
+                    p for p in await list_active_products(session, category=ProductCategory.DIAMONDS)
+                    if "level up" in p.name.lower()
+                ],
+                "Индонезия": [
+                    p for p in await list_active_products(session, category=ProductCategory.FF_INDONESIA)
+                    if "level up" in p.name.lower()
+                ],
+            }
+
+        def package_number(value: object) -> str | None:
+            # Supplier may put the SKU in either its display name or offer_id.
+            match = re.search(r"level[\\s_-]*up[\\s_-]*package[\\s_-]*(\\d+)", str(value or ""), re.I)
+            return match.group(1) if match else None
+
+        def category_matches_region(item: dict, region: str) -> bool:
+            category_id = str(item.get("category_id", "")).lower()
+            category_name = str(item.get("name", "")).lower()
+            identity = f"{category_id} {category_name}"
+            if "free fire" not in identity and "free_fire" not in category_id:
+                return False
+            if region == "СНГ":
+                return any(token in identity for token in ("cis", "ru", "russia", "снг"))
+            return any(token in identity for token in ("indonesia", "ind", "_id", "индонез"))
 
         reports = []
-        for region, products, region_hints in (
-            ("СНГ", cis_products, ("cis", "ru", "russia")),
-            ("Индонезия", id_products, ("indonesia", "ind", "_id")),
-        ):
+        for region, products in products_by_region.items():
             if not products:
-                reports.append(f"ℹ️ {region}: маҳсулоти Level Up дар база ёфт нашуд.")
+                reports.append(f"ℹ️ {region}: маҳсулоти Level Up ёфт нашуд.")
                 continue
 
             region_categories = [
                 item for item in categories
-                if "free fire" in str(item.get("name", "")).lower()
-                and any(hint in str(item.get("category_id", "")).lower() for hint in region_hints)
+                if isinstance(item, dict) and category_matches_region(item, region)
             ]
             if not region_categories:
-                reports.append(f"⚠️ {region}: категорияи Free Fire барои ин минтақа дар API ёфт нашуд.")
+                reports.append(
+                    f"⚠️ {region}: категорияи минтақавии Free Fire аз API муайян нашуд. "
+                    "Mapping тағйир дода нашуд."
+                )
                 continue
 
             offers_by_category = []
             for category_item in region_categories:
-                category_id = str(category_item.get("category_id", ""))
+                category_id = str(category_item.get("category_id", "")).strip()
+                if not category_id:
+                    continue
                 try:
                     offer_data = await get_topup_offers(category_id)
                 except FazerCardsError as exc:
@@ -1483,32 +1501,50 @@ async def fzr_map_levelup(message: Message) -> None:
                 offers_by_category.append((category_id, offer_data.get("offers", [])))
 
             for product in products:
+                expected = package_number(product.name)
+                if not expected:
+                    reports.append(f"⚠️ #{product.id} {product.name}: рақами Package муайян нашуд.")
+                    continue
+
                 matches = []
                 for category_id, offers in offers_by_category:
                     for offer in offers:
-                        offer_name = str(offer.get("name", "")).strip().lower()
                         offer_id = str(offer.get("offer_id", "")).strip()
-                        # Require the exact Level Up package number; never infer
-                        # a mapping from a merely similar price or unrelated SKU.
-                        expected = re.search(r"level\s*up\s*package\s*(\d+)", product.name, re.I)
-                        offered = re.search(r"level\s*up\s*package\s*(\d+)", offer_name, re.I)
-                        if expected and offered and expected.group(1) == offered.group(1) and offer_id:
-                            matches.append((category_id, offer_id, offer_name))
+                        offer_name = str(offer.get("name", "")).strip()
+                        if not offer_id:
+                            continue
+                        found_number = package_number(offer_name) or package_number(offer_id)
+                        if found_number == expected:
+                            matches.append((category_id, offer_id, offer_name or offer_id))
 
+                # Deduplicate identical supplier rows, but never choose between
+                # different category/offer pairs automatically.
+                matches = list(dict.fromkeys(matches))
                 if len(matches) == 1:
                     category_id, offer_id, offer_name = matches[0]
                     async with get_session() as session:
                         current = await get_product(session, product.id)
                         if current is None:
-                            reports.append(f"⚠️ #{product.id} {product.name}: маҳсулот ёфт нашуд.")
+                            reports.append(f"⚠️ #{product.id}: маҳсулот ёфт нашуд.")
                             continue
                         await set_product_fzr_mapping(session, current, category_id, offer_id)
-                    reports.append(f"✅ #{product.id} {product.name} → {category_id} / {offer_id} ({offer_name})")
-                elif len(matches) == 0:
-                    reports.append(f"⏸ #{product.id} {product.name}: offer-и мувофиқи дақиқ ёфт нашуд; mapping дастнорас монд.")
+                        bonus = await _guess_bonus_from_offer(category_id, offer_id, current.diamonds)
+                        if bonus is not None:
+                            current = await set_product_bonus(session, current, bonus)
+                    reports.append(
+                        f"✅ #{product.id} {product.name} → {category_id} / {offer_id} ({offer_name})"
+                    )
+                elif not matches:
+                    reports.append(
+                        f"⏸ #{product.id} {product.name}: Level Up Package {expected} "
+                        "дар offer-ҳои ин минтақа ёфт нашуд. Mapping дастнорас монд."
+                    )
                 else:
-                    choices = ", ".join(f"{cat}/{off}" for cat, off, _ in matches[:4])
-                    reports.append(f"⚠️ #{product.id} {product.name}: чанд мувофиқат ёфт шуд; худкор пайваст нашуд: {choices}")
+                    choices = ", ".join(f"{cat}/{off}" for cat, off, _ in matches[:5])
+                    reports.append(
+                        f"⚠️ #{product.id} {product.name}: чанд мувофиқат ёфт шуд; "
+                        f"барои амният худкор пайваст нашуд: {choices}"
+                    )
 
         if not reports:
             reports.append("⚠️ Маҳсулоти Level Up барои санҷиш ёфт нашуд.")
@@ -1517,12 +1553,13 @@ async def fzr_map_levelup(message: Message) -> None:
             if len(chunk) + len(line) + 1 > 3800:
                 await message.answer(chunk)
                 chunk = ""
-            chunk += line + "\n"
+            chunk += line + "\\n"
         if chunk:
             await message.answer(chunk)
     except FazerCardsError as exc:
         await message.answer(f"⚠️ Хатои FazerCards API: {exc}")
     except Exception as exc:  # noqa: BLE001
+        logging.exception("Level Up supplier mapping failed")
         await message.answer(f"⚠️ Санҷиши Level Up анҷом нашуд: {exc}")
 
 
