@@ -1748,11 +1748,7 @@ async def map_product(message: Message) -> None:
 
 
 async def _guess_bonus_from_offer(category_id: str, offer_id: str, nominal_diamonds: int) -> int | None:
-    """FazerCards offer names/ids usually encode the *total* delivered
-    amount (e.g. "110_diamonds" for a nominal 100-pack, a 10% bonus) — read
-    it back so the bot can advertise the same bonus the supplier's own site
-    shows. Returns None (leave bonus untouched) if nothing parseable was
-    found, so a weird offer_id never overwrites a manually-set bonus with 0."""
+    """Read the real diamond quantity from the live FazerCards offer metadata."""
     from bot.services.fazercards import FazerCardsError, get_topup_offers
 
     try:
@@ -1760,18 +1756,42 @@ async def _guess_bonus_from_offer(category_id: str, offer_id: str, nominal_diamo
     except FazerCardsError:
         return None
 
-    offer = next((o for o in data.get("offers", []) if o.get("offer_id") == offer_id), None)
+    offer = next((o for o in data.get("offers", []) if str(o.get("offer_id")) == str(offer_id)), None)
     if offer is None:
         return None
 
-    for source in (offer.get("offer_id", ""), offer.get("name", "")):
-        match = re.search(r"\d+", source)
-        if match:
-            total = int(match.group())
-            if total > nominal_diamonds:
-                return total - nominal_diamonds
-            return 0
-    return None
+    # Prefer explicit quantity fields supplied by the provider.
+    total = None
+    for key in ("diamonds", "quantity", "count", "units"):
+        raw = offer.get(key)
+        if raw is not None:
+            match = re.search(r"\d+", str(raw))
+            if match:
+                total = int(match.group())
+                break
+
+    # Otherwise parse a number explicitly associated with "diamonds" from
+    # the supplier's human-readable offer name, then its ID.
+    if total is None:
+        for source in (str(offer.get("name", "")), str(offer.get("offer_id", "")):
+            match = re.search(
+                r"(\d[\d,]*)\s*(?:bonus\s*)?(?:diamonds?|алмаз(?:а|ов)?)",
+                source,
+                re.IGNORECASE,
+            )
+            if not match:
+                match = re.search(
+                    r"(?:diamonds?|алмаз(?:а|ов)?)\s*[:x-]?\s*(\d[\d,]*)",
+                    source,
+                    re.IGNORECASE,
+                )
+            if match:
+                total = int(match.group(1).replace(",", ""))
+                break
+
+    if total is None or total <= 0:
+        return None
+    return max(0, total - nominal_diamonds)
 
 
 @router.message(Command("setbonus"))
