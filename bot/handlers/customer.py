@@ -1688,7 +1688,8 @@ async def pay_with_wallet(callback: CallbackQuery, state: FSMContext) -> None:
         for product in products:
             order = Order(
                 user_id=callback.from_user.id, product_id=product.id,
-                ff_player_id=data["ff_player_id"], amount_somoni=product.price_somoni,
+                ff_player_id=data["ff_player_id"], player_name=data.get("ff_player_name"),
+                amount_somoni=product.price_somoni,
                 payment_provider="wallet_telegram", paid_with_referral_balance=False,
                 status=OrderStatus.PAID, cart_group_id=group_id,
             )
