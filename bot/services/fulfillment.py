@@ -129,7 +129,8 @@ async def _send_success_receipt(bot: Bot, orders: list[Order], products: dict[in
             f"Фармоиш №: <code>#{primary.id}</code>\n"
             f"Маҳсулот: {items_block}\n"
             f"ID Free Fire: <code>{primary.ff_player_id}</code>\n"
-            f"Усули пардохт: {method}\n"
+            + (f"Номи бозингар: <b>{html.escape(primary.player_name)}</b>\n" if primary.player_name else "")
+            + f"Усули пардохт: {method}\n"
             f"Сана: {when}\n"
             f"Маблағ: {total:.2f} сомонӣ",
         )
