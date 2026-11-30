@@ -1710,44 +1710,36 @@ async def pay_with_wallet(callback: CallbackQuery, state: FSMContext) -> None:
 
     await state.clear()
     primary = orders[0]
-    summary = "\n".join(f"📦 {p.display_name} — {format_price(p.price_somoni)} сомонӣ" for p in products)
-    if config.admin_chat_id:
-        try:
-            await callback.bot.send_message(
-                config.admin_chat_id,
-                f"🆕 Фармоиши #{primary.id} (пардохт аз ҳамёни муштарӣ — тасдиқшуда)\n"
-                f"👤 Мизоҷ: {callback.from_user.full_name} (@{callback.from_user.username or '—'}, id={callback.from_user.id})\n"
-                f"{summary}\n🎮 {primary.ff_player_id}\n\n"
-                "Лутфан иҷро карда, 'Delivered'-ро зер кунед.",
-                reply_markup=admin_order_keyboard(primary),
-            )
-        except Exception:
-            pass
-    await _edit_navigation_message(callback, 
-        f"✅ Фармоиш #{primary.id} қабул шуд. Аз баланс {total:.2f} сомонӣ кам шуд.\n"
-        "Таҳвил пас аз иҷрои фармоиш тасдиқ мешавад."
-    )
-    await callback.answer("Пардохт аз баланс қабул шуд.")
+
+    # Wallet payment is already verified by the atomic debit above.
+    # Run the same real provider fulfillment path immediately; do not ask
+    # an admin to approve payment. Manual admin action is only a fallback
+    # if the supplier API cannot confirm delivery.
+    from bot.services.fulfillment import confirm_and_deliver
+    result = await confirm_and_deliver(callback.bot, primary.id)
+
+    if result is not None and result.auto_delivered:
+        await _edit_navigation_message(
+            callback,
+            f"🎉 Фармоиш #{primary.id} иҷро шуд!\n"
+            f"💳 Аз ҳамёни шумо {total:.2f} сомонӣ кам карда шуд.\n"
+            "Маҳсулот ба аккаунти шумо фиристода шуд."
+        )
+        await callback.answer("Пардохт ва таҳвил муваффақ шуд.")
+    else:
+        await _edit_navigation_message(
+            callback,
+            f"✅ Пардохти фармоиши #{primary.id} қабул шуд.\n"
+            f"💳 Аз ҳамён {total:.2f} сомонӣ кам шуд.\n"
+            "⚠️ Таҳвили худкор ҳоло тасдиқ нашуд; админ барои анҷоми таҳвил огоҳ карда шуд."
+        )
+        await callback.answer("Пардохт қабул шуд; таҳвил дар навбат аст.")
 
 
 @router.callback_query(OrderFlow.confirming, F.data == "order:confirm")
 async def confirm_order(callback: CallbackQuery, state: FSMContext) -> None:
     if await _blocked_for_maintenance(callback, state):
         return
-
-    # Prefer the prepaid wallet automatically. The balance is checked again
-    # under a row lock inside pay_with_wallet before any debit is committed.
-    data = await state.get_data()
-    async with get_session() as session:
-        products = await _cart_products(session, data, callback.from_user.id)
-        total = round(sum(p.price_somoni for p in products if p is not None), 2)
-        user = await get_user(session, callback.from_user.id)
-        wallet_balance = round(float(user.wallet_balance_somoni or 0), 2) if user else 0.0
-
-    if products and all(p is not None and p.is_active for p in products) and total > 0 and wallet_balance >= total:
-        await pay_with_wallet(callback, state)
-        return
-
     await _edit_navigation_message(callback, 
         "💳 <b>Интихоби усули пардохт</b>\n\n"
         "🏦 Бонки худро интихоб кунед:\n"
