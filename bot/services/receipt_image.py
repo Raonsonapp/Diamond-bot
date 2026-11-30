@@ -106,6 +106,7 @@ def generate_receipt_image(
     title: str,
     items: list[str],
     recipient_id: str,
+    player_name: str | None = None,
     payment_method: str,
     when_text: str,
     amount_somoni: float,
@@ -119,6 +120,7 @@ def generate_receipt_image(
             order_id=order_id,
             items=items,
             recipient_id=recipient_id,
+            player_name=player_name,
             payment_method=payment_method,
             when_text=when_text,
             amount_somoni=amount_somoni,
@@ -185,6 +187,8 @@ def generate_receipt_image(
 
     field("Фармоиш №", f"#{order_id}")
     field("ID аккаунт", recipient_id)
+    if player_name:
+        field("Номи бозингар", player_name)
     field("Усули пардохт", payment_method)
     field("Сана", when_text)
     field("Маблағ", f"{amount_somoni:.2f} сомонӣ")
@@ -223,6 +227,7 @@ def _render_on_template(
     order_id: int,
     items: list[str],
     recipient_id: str,
+    player_name: str | None = None,
     payment_method: str,
     when_text: str,
     amount_somoni: float,
@@ -259,6 +264,17 @@ def _render_on_template(
 
     value(584, f"#{order_id}")
     value(658, recipient_id)
+    if player_name:
+        # Insert a compact nickname row between the account ID and payment method.
+        draw.rectangle((76, 675, 665, 716), fill=panel)
+        nickname_label_font = _font("DejaVuSans.ttf", 18)
+        draw.text((92, 684), "Номи бозингар", font=nickname_label_font, fill=muted)
+        nickname = _clean(player_name)
+        nickname_font = _font("DejaVuSans-Bold.ttf", 18)
+        while draw.textlength(nickname, font=nickname_font) > 275 and nickname_font.size > 12:
+            nickname_font = _font("DejaVuSans-Bold.ttf", nickname_font.size - 1)
+        draw.text((650-draw.textlength(nickname, font=nickname_font), 684), nickname, font=nickname_font, fill=white)
+        draw.line((76, 716, 665, 716), fill=(35, 57, 75), width=1)
     value(733, payment_method)
     value(807, when_text)
     value(881, f"{amount_somoni:.2f} сомонӣ")
