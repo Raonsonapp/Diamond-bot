@@ -140,11 +140,12 @@ async def _set_bot_commands(bot: Bot) -> None:
         BotCommand(command="mapproduct", description="🔗 Пайваст кардани баста ба таъминкунанда"),
         BotCommand(command="broadcast", description="📢 Эълон ба ҳамаи корбарон"),
         BotCommand(command="userstats", description="👥 Омори корбарон"),
-        BotCommand(command="walletusers", description="👛 Рӯйхати корбарон ва балансҳо"),
-        BotCommand(command="userwallet", description="🔎 Баланс ва таърихи ҳамёни корбар"),
-        BotCommand(command="walletadd", description="➕ Илова ба баланси корбар"),
-        BotCommand(command="walletdeduct", description="➖ Кам кардани баланси корбар"),
-        BotCommand(command="walletset", description="🛠 Танзими дақиқи баланси корбар"),
+        BotCommand(command="wadmin", description="👛 Идоракунии баланси мизоҷ бо username"),
+
+
+
+
+
         BotCommand(command="salesstats", description="📊 Омори фурӯш"),
         BotCommand(command="adstats", description="📣 Омори реклама"),
         BotCommand(command="balance", description="💳 Баланси таъминкунанда"),
