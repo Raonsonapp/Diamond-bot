@@ -1773,7 +1773,7 @@ async def _guess_bonus_from_offer(category_id: str, offer_id: str, nominal_diamo
     # Otherwise parse a number explicitly associated with "diamonds" from
     # the supplier's human-readable offer name, then its ID.
     if total is None:
-        for source in (str(offer.get("name", "")), str(offer.get("offer_id", "")):
+        for source in (str(offer.get("name", "")), str(offer.get("offer_id", ""))):
             match = re.search(
                 r"(\d[\d,]*)\s*(?:bonus\s*)?(?:diamonds?|алмаз(?:а|ов)?)",
                 source,
