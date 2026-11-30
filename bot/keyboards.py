@@ -385,8 +385,7 @@ def confirm_order_keyboard(offer_balance_payment: bool = False, offer_wallet_pay
         rows.append(
             [_button(text="👛 Пардохт аз ҳамён", callback_data="order:pay_wallet")]
         )
-    confirm_label = "✅ Тасдиқ (автоматӣ аз ҳамён)" if offer_wallet_payment else "✅ Тасдиқ (бо чек)"
-    rows.append([_button(text=confirm_label, callback_data="order:confirm", style="success")])
+    rows.append([_button(text="✅ Тасдиқ (бо чек)", callback_data="order:confirm", style="success")])
     rows.append([_button(text="❌ Бекор кардани фармоиш", callback_data="order:cancel", style="danger")])
     rows.append([_button(text="⬅️ Бозгашт ба бастаҳо", callback_data="catalog:back")])
     rows.append([_button(text="🏠 Менюи асосӣ", callback_data="menu:main")])
