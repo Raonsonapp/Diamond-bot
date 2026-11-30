@@ -1458,7 +1458,7 @@ async def fzr_map_levelup(message: Message) -> None:
 
         def package_number(value: object) -> str | None:
             # Supplier may put the SKU in either its display name or offer_id.
-            match = re.search(r"level[\\s_-]*up[\\s_-]*package[\\s_-]*(\\d+)", str(value or ""), re.I)
+            match = re.search(r"level[\s_-]*up[\s_-]*package[\s_-]*(\d+)", str(value or ""), re.I)
             return match.group(1) if match else None
 
         def category_matches_region(item: dict, region: str) -> bool:
@@ -1553,7 +1553,7 @@ async def fzr_map_levelup(message: Message) -> None:
             if len(chunk) + len(line) + 1 > 3800:
                 await message.answer(chunk)
                 chunk = ""
-            chunk += line + "\\n"
+            chunk += line + "\n"
         if chunk:
             await message.answer(chunk)
     except FazerCardsError as exc:
