@@ -107,6 +107,21 @@ class Product(Base):
         return self.diamonds + self.bonus_diamonds
 
     @property
+    def receipt_name(self) -> str:
+        """Receipt label based on the mapped supplier offer, not a hard-coded sample."""
+        label = self.display_name
+        if self.category in (ProductCategory.DIAMONDS, ProductCategory.FF_INDONESIA):
+            # Only claim an exact delivered quantity when this product is mapped
+            # to a real supplier offer. /mapproduct derives bonus_diamonds from
+            # the live FazerCards offer name/ID.
+            if self.fzr_category_id and self.fzr_offer_id and self.total_diamonds > 0:
+                quantity = self.total_diamonds
+                if str(quantity) not in label:
+                    return f"{label} — {quantity} алмос"
+                return label.replace(self.unit_label, "алмос")
+        return label
+
+    @property
     def display_name(self) -> str:
         """Human-readable label for order confirmations, cart/delivery
         summaries, and admin notifications — a real quantity pack ("100
