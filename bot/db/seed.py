@@ -52,6 +52,16 @@ PUBG_PRODUCTS = [
 ]
 
 
+LEVEL_UP_INDONESIA_PRODUCTS = [
+    ("Level Up Package 6", 6, 5.95),
+    ("Level Up Package 10", 10, 8.92),
+    ("Level Up Package 15", 15, 8.92),
+    ("Level Up Package 20", 20, 8.92),
+    ("Level Up Package 25", 25, 8.92),
+    ("Level Up Package 30", 30, 10.90),
+]
+
+
 LEVEL_UP_PRODUCTS = [
     ("Level Up Package 6", 6, 5.95),
     ("Level Up Package 10", 10, 8.92),
@@ -130,6 +140,42 @@ async def seed_default_products(session) -> None:
             changed = True
             continue
 
+        matches.sort(key=lambda p: p.id)
+        product = matches[0]
+        for attr, value in (
+            ("diamonds", units),
+            ("price_somoni", price),
+            ("is_active", True),
+        ):
+            if getattr(product, attr) != value:
+                setattr(product, attr, value)
+                changed = True
+        for duplicate in matches[1:]:
+            if duplicate.is_active:
+                duplicate.is_active = False
+                changed = True
+
+    # Add/update Level Up SKUs in the Indonesia Free Fire catalog.
+    # Prices currently mirror the СНГ catalog; verify local supplier costs
+    # before enabling sales if Indonesia offers have different costs.
+    for name, units, price in LEVEL_UP_INDONESIA_PRODUCTS:
+        matches = [
+            p for p in products
+            if p.category == ProductCategory.FF_INDONESIA
+            and p.name.strip().casefold() == name.casefold()
+        ]
+        if not matches:
+            session.add(Product(
+                name=name,
+                category=ProductCategory.FF_INDONESIA,
+                diamonds=units,
+                bonus_diamonds=0,
+                price_somoni=price,
+                cost_somoni=0.0,
+                is_active=True,
+            ))
+            changed = True
+            continue
         matches.sort(key=lambda p: p.id)
         product = matches[0]
         for attr, value in (
