@@ -1734,6 +1734,20 @@ async def pay_with_wallet(callback: CallbackQuery, state: FSMContext) -> None:
 async def confirm_order(callback: CallbackQuery, state: FSMContext) -> None:
     if await _blocked_for_maintenance(callback, state):
         return
+
+    # Prefer the prepaid wallet automatically. The balance is checked again
+    # under a row lock inside pay_with_wallet before any debit is committed.
+    data = await state.get_data()
+    async with get_session() as session:
+        products = await _cart_products(session, data, callback.from_user.id)
+        total = round(sum(p.price_somoni for p in products if p is not None), 2)
+        user = await get_user(session, callback.from_user.id)
+        wallet_balance = round(float(user.wallet_balance_somoni or 0), 2) if user else 0.0
+
+    if products and all(p is not None and p.is_active for p in products) and total > 0 and wallet_balance >= total:
+        await pay_with_wallet(callback, state)
+        return
+
     await _edit_navigation_message(callback, 
         "💳 <b>Интихоби усули пардохт</b>\n\n"
         "🏦 Бонки худро интихоб кунед:\n"
