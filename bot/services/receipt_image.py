@@ -232,14 +232,12 @@ def _render_on_template(
     when_text: str,
     amount_somoni: float,
 ) -> bytes:
-    """Keep the uploaded FF MARGEDAR artwork intact; replace only order-specific text."""
+    """Render the receipt fields in six non-overlapping rows on the supplied 9:16 artwork."""
     source = Image.open(io.BytesIO(template_image)).convert("RGB")
     width, height = 720, 1280
     img = source.resize((width, height), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(img)
 
-    # The artwork's product line and value column are deliberately masked,
-    # while the logo, gems, checkmark, icons, frame, glow and watermark remain untouched.
     panel = (3, 16, 31)
     green = (37, 239, 101)
     white = (246, 248, 255)
@@ -252,32 +250,36 @@ def _render_on_template(
     while draw.textlength(product, font=product_font) > 610 and product_font.size > 15:
         product_font = _font("DejaVuSans-Bold.ttf", product_font.size - 1)
     product_w = draw.textlength(product, font=product_font)
-    draw.text(((width-product_w)/2, 463), product, font=product_font, fill=green)
+    draw.text(((width - product_w) / 2, 463), product, font=product_font, fill=green)
 
     def value(y: int, text: str) -> None:
-        draw.rectangle((370, y-20, 665, y+25), fill=panel)
-        text = _clean(str(text))
+        draw.rectangle((370, y - 20, 665, y + 25), fill=panel)
+        clean_text = _clean(str(text))
         font = value_font
-        while draw.textlength(text, font=font) > 275 and font.size > 13:
+        while draw.textlength(clean_text, font=font) > 275 and font.size > 13:
             font = _font("DejaVuSans-Bold.ttf", font.size - 1)
-        draw.text((650-draw.textlength(text, font=font), y-font.size//2), text, font=font, fill=white)
+        draw.text((650 - draw.textlength(clean_text, font=font), y - font.size // 2),
+                  clean_text, font=font, fill=white)
 
+    # Six rows are evenly spaced to match the supplied reference receipt.
     value(584, f"#{order_id}")
-    value(658, recipient_id)
+    value(642, recipient_id)
+
     if player_name:
-        # Insert a compact nickname row between the account ID and payment method.
-        draw.rectangle((76, 675, 665, 716), fill=panel)
-        nickname_label_font = _font("DejaVuSans.ttf", 18)
-        draw.text((92, 684), "Номи бозингар", font=nickname_label_font, fill=muted)
+        nickname_label = "Никнейм (номи бозингар)"
+        label_font = _font("DejaVuSans.ttf", 19)
+        draw.rectangle((140, 675, 665, 724), fill=panel)
+        draw.text((142, 687), nickname_label, font=label_font, fill=muted)
         nickname = _clean(player_name)
-        nickname_font = _font("DejaVuSans-Bold.ttf", 18)
+        nickname_font = _font("DejaVuSans-Bold.ttf", 21)
         while draw.textlength(nickname, font=nickname_font) > 275 and nickname_font.size > 12:
             nickname_font = _font("DejaVuSans-Bold.ttf", nickname_font.size - 1)
-        draw.text((650-draw.textlength(nickname, font=nickname_font), 684), nickname, font=nickname_font, fill=white)
-        draw.line((76, 716, 665, 716), fill=(35, 57, 75), width=1)
-    value(733, payment_method)
-    value(807, when_text)
-    value(881, f"{amount_somoni:.2f} сомонӣ")
+        draw.text((650 - draw.textlength(nickname, font=nickname_font), 687),
+                  nickname, font=nickname_font, fill=white)
+
+    value(758, payment_method)
+    value(816, when_text)
+    value(874, f"{amount_somoni:.2f} сомонӣ")
 
     out = io.BytesIO()
     img.save(out, format="PNG", optimize=True)
