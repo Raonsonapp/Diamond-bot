@@ -117,7 +117,21 @@ class Product(Base):
         if self.name[:1].isdigit():
             bonus = f" (+{self.bonus_diamonds} бонус)" if self.bonus_diamonds else ""
             return f"{self.diamonds}{bonus}{self.unit_label}"
-        return self.name
+
+        # Translate common Free Fire voucher names for customer-facing
+        # product cards, receipts, and review-channel announcements.
+        import re
+        name = self.name.strip()
+        lower_name = name.casefold()
+        if "weekly" in lower_name:
+            return "Ваучери ҳафтаина"
+        if "monthly" in lower_name:
+            return "Ваучери моҳона"
+        if "lite" in lower_name and ("voucher" in lower_name or "ваучер" in lower_name):
+            return "Ваучери Лайт"
+        if "voucher" in lower_name or "ваучер" in lower_name:
+            return re.sub(r"(?i)voucher", "ваучер", name)
+        return name
 
 
 class Order(Base):
