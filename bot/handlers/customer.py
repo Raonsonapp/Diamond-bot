@@ -1155,52 +1155,115 @@ async def _recipient_prompt(category: ProductCategory) -> str:
     )
 
 
-@router.callback_query(F.data.regexp(r"^product:\d+$"))
+async def _begin_product_order(callback: CallbackQuery, state: FSMContext, product_id: int) -> None:
+    """Start the ID-entry step after any required Level Up warning is accepted."""
+    async with get_session() as session:
+        product = await get_product(session, product_id)
+        if product is not None:
+            await apply_customer_prices(session, [product], callback.from_user.id)
+            last_recipient = await _recent_recipients_with_names(
+                session, callback.from_user.id, product.category
+            )
+        else:
+            last_recipient = []
+
+    if product is None or not product.is_active:
+        await callback.message.answer("Ин маҳсулот дастрас нест. Лутфан рӯйхатро аз нав кушоед.")
+        return
+
+    await state.update_data(product_id=product.id)
+    await state.set_state(OrderFlow.entering_player_id)
+    prompt = await _recipient_prompt(product.category)
+    text = (
+        "✅ <b>Фармоиши шумо</b>\n"
+        f"🎮 Бозӣ: <b>{html.escape('Free Fire Indonesia' if product.category == ProductCategory.FF_INDONESIA else 'Free Fire' if product.category == ProductCategory.DIAMONDS else product.category.value.replace('_', ' ').title())}</b>\n"
+        f"💎 Баста: <b>{html.escape(product.display_name)}</b>\n"
+        f"💰 Нарх: <b>{format_price(product.price_somoni)} сомонӣ</b>\n\n"
+        f"🆔 Лутфан {prompt} худро фиристед:"
+    )
+    markup = None
+    if last_recipient:
+        text += "\n\n🕘 <b>ID-ҳои охирини шумо (то 3-то):</b>\n" + "\n".join(
+            f"• <code>{html.escape(pid)}</code>" + (f" — {html.escape(pname)}" if pname else "")
+            for pid, pname in last_recipient
+        )
+        markup = reuse_recipient_keyboard(last_recipient)
+    await callback.message.answer(text, reply_markup=markup)
+
+
+@router.callback_query(F.data.regexp(r"^product:\\d+$"))
 async def choose_product(callback: CallbackQuery, state: FSMContext) -> None:
-    # Acknowledge immediately so Telegram's button spinner never appears stuck.
     await callback.answer()
     try:
         product_id = int(callback.data.split(":", 1)[1])
         async with get_session() as session:
             product = await get_product(session, product_id)
-            if product is not None:
-                await apply_customer_prices(session, [product], callback.from_user.id)
-                last_recipient = await _recent_recipients_with_names(
-                    session, callback.from_user.id, product.category
-                )
 
         if product is None or not product.is_active:
             await callback.message.answer("Ин маҳсулот дастрас нест. Лутфан рӯйхатро аз нав кушоед.")
             return
 
-        await state.update_data(product_id=product.id)
-        await state.set_state(OrderFlow.entering_player_id)
-        prompt = await _recipient_prompt(product.category)
-        text = (
-            "✅ <b>Фармоиши шумо</b>\n"
-            f"🎮 Бозӣ: <b>{html.escape('Free Fire Indonesia' if product.category == ProductCategory.FF_INDONESIA else 'Free Fire' if product.category == ProductCategory.DIAMONDS else product.category.value.replace('_', ' ').title())}</b>\n"
-            f"💎 Баста: <b>{html.escape(product.display_name)}</b>\n"
-            f"💰 Нарх: <b>{format_price(product.price_somoni)} сомонӣ</b>\n\n"
-            f"🆔 Лутфан {prompt} худро фиристед:"
-        )
-        markup = None
-        if last_recipient:
-            text += "\n\n🕘 <b>ID-ҳои охирини шумо (то 3-то):</b>\n" + "\n".join(f"• <code>{html.escape(pid)}</code>" + (f" — {html.escape(pname)}" if pname else "") for pid, pname in last_recipient)
-            markup = reuse_recipient_keyboard(last_recipient)
+        # Level Up is a one-time-per-account product in every region.
+        # Show the same warning before asking for the player's ID or accepting payment.
+        if "level up" in product.name.lower().replace("_", " ").replace("-", " "):
+            await state.update_data(levelup_pending_product_id=product.id)
+            warning = (
+                "⚠️ <b>ДИҚҚАТ! ШАРТИ МУҲИМИ LEVEL UP</b>\n"
+                "━━━━━━━━━━━━━━━━━━\n"
+                "🎁 Хидмати <b>Level Up барои ҳар аккаунти Free Fire танҳо ЯК БОР</b> дода мешавад.\n\n"
+                "🚫 Агар шумо ин Level Up-ро дар аккаунти худ қаблан гирифта бошед, "
+                "<b>бори дуюм харид кардан мумкин нест</b> — маҳсулот дубора фаъол ё дода намешавад.\n\n"
+                "💡 Пеш аз идома, боварӣ ҳосил кунед, ки аккаунти шумо ин бастаро ҳанӯз нагирифтааст. "
+                "Агар аллакай гирифта бошед, лутфан ин фармоишро насозед ва пардохт накунед.\n\n"
+                "❓ <b>Оё шартро пурра фаҳмидед ва қабул мекунед?</b>"
+            )
+            markup = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✅ Розӣ ҳастам — идома додан", callback_data="levelup:agree")],
+                [InlineKeyboardButton(text="❌ Не, баргаштан", callback_data="levelup:decline")],
+            ])
+            await callback.message.answer(warning, reply_markup=markup, parse_mode="HTML")
+            return
 
-        # Always send the next step as a fresh text message. This works whether
-        # Telegram attached the button to text, photo, or a media-group message.
-        await callback.message.answer(text, reply_markup=markup)
+        await _begin_product_order(callback, state, product_id)
         try:
             await callback.message.delete()
         except Exception:
             pass
     except Exception:
-        # Keep the customer informed rather than leaving a silent, dead button.
         await callback.message.answer(
             "⚠️ Ҳангоми интихоби баста хато шуд. Лутфан /start фиристед ва дубора кӯшиш кунед."
         )
         raise
+
+
+@router.callback_query(F.data == "levelup:agree")
+async def accept_levelup_warning(callback: CallbackQuery, state: FSMContext) -> None:
+    data = await state.get_data()
+    product_id = data.get("levelup_pending_product_id")
+    if not product_id:
+        await callback.answer("⚠️ Фармоиш ёфт нашуд. Лутфан бастаро аз нав интихоб кунед.", show_alert=True)
+        return
+    await callback.answer("Шарт қабул шуд.")
+    await state.update_data(levelup_pending_product_id=None)
+    await _begin_product_order(callback, state, int(product_id))
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+
+
+@router.callback_query(F.data == "levelup:decline")
+async def decline_levelup_warning(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.update_data(levelup_pending_product_id=None)
+    await callback.answer("Фармоиш бекор карда шуд.")
+    try:
+        await callback.message.edit_text(
+            "❎ Фармоиши Level Up бекор карда шуд.\n\n"
+            "Агар аккаунти шумо ин хидматро қаблан гирифта бошад, дубора фармоиш надиҳед.",
+            reply_markup=back_to_menu_keyboard(),
+        )
+    except Exception:
+        await callback.message.answer("❎ Фармоиш бекор карда шуд.", reply_markup=back_to_menu_keyboard())
 
 
 async def _finalize_recipient(state: FSMContext, user_id: int, recipient: str, answer_target, *, edit_existing: bool = False) -> None:
@@ -1395,20 +1458,12 @@ async def choose_free_fire_region(callback: CallbackQuery, state: FSMContext) ->
     category = ProductCategory.DIAMONDS if region == "СНГ" else ProductCategory.FF_INDONESIA
     await state.clear()
     await state.update_data(ff_region=region)
-    if region == "СНГ":
-        await callback.answer()
-        await _edit_navigation_message(
-            callback,
-            "🔥 <b>Free Fire — СНГ</b>\n\nБахши маҳсулотро интихоб кунед:",
-            free_fire_product_types_keyboard(),
-        )
-        return
-    await _open_catalog(
-        callback, state, category,
-        f"🇮🇩 Бастаҳои Free Fire — {region}:",
-        catalog_filter="packages",
+    await callback.answer()
+    await _edit_navigation_message(
+        callback,
+        f"🔥 <b>Free Fire — {region}</b>\n\nБахши маҳсулотро интихоб кунед:",
+        free_fire_product_types_keyboard(),
     )
-    await state.update_data(ff_region=region)
 
 
 @router.callback_query(F.data.startswith("fftype:"))
