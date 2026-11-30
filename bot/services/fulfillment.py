@@ -87,7 +87,7 @@ async def _send_success_receipt(bot: Bot, orders: list[Order], products: dict[in
         method = "Дастӣ"
 
     total = sum(float(o.amount_somoni or 0) for o in orders)
-    items = [products[o.id].display_name for o in orders]
+    items = [products[o.id].receipt_name for o in orders]
     when = primary.updated_at.strftime("%d.%m.%Y • %H:%M") if primary.updated_at else ""
     template_image = None
     if config.shop_image_file_id:
