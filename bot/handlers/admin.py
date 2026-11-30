@@ -1,6 +1,9 @@
 import asyncio
 import re
 import json
+import html
+import math
+from uuid import uuid4
 
 from sqlalchemy import delete, func, select
 
@@ -9,7 +12,7 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 from bot.config import config
-from bot.db.models import Base, BonusRaffleDraw, BotSetting, Order, OrderStatus, Product, ProductCategory, User
+from bot.db.models import Base, BonusRaffleDraw, BotSetting, Order, OrderStatus, Product, ProductCategory, User, WalletTransaction
 from bot.db.repo import (
     adjust_fazercards_balance,
     contest_leaderboard,
@@ -1994,6 +1997,102 @@ async def sales_stats(message: Message) -> None:
         f"💎 Фарқи тахминии фурӯш ва харид: {format_price(all_margin)} сомонӣ\n\n"
         "Эзоҳ: ин фоидаи соф нест; комиссияи пардохт, баргардонидани маблағ ва хароҷоти дигар ҳисоб нашудаанд."
     )
+
+
+# ---------------------------------------------------------------------------
+# Admin customer wallet management
+# /wadmin @username       -> show balance
+# /wadmin @username +100  -> add funds
+# /wadmin @username -50   -> deduct funds
+# ---------------------------------------------------------------------------
+
+@router.message(Command("wadmin"))
+async def admin_customer_wallet(message: Message) -> None:
+    if not is_admin(message.from_user.id):
+        await _reject_non_admin(message)
+        return
+
+    parts = (message.text or "").split()
+    if len(parts) == 1:
+        await message.answer(
+            "👛 <b>Идоракунии баланси мизоҷ</b>\n\n"
+            "Дидани баланс: <code>/wadmin @username</code>\n"
+            "Илова: <code>/wadmin @username +100</code>\n"
+            "Кам кардан: <code>/wadmin @username -50</code>"
+        )
+        return
+    if len(parts) not in (2, 3) or not re.fullmatch(r"@?[A-Za-z0-9_]{5,32}", parts[1]):
+        await message.answer(
+            "Формат нодуруст аст.\n"
+            "Мисол: <code>/wadmin @username</code>, <code>/wadmin @username +100</code>"
+        )
+        return
+
+    username = parts[1].lstrip("@").casefold()
+    amount = None
+    action = None
+    if len(parts) == 3:
+        raw_amount = parts[2]
+        if not re.fullmatch(r"[+-](?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})", raw_amount):
+            await message.answer("❌ Маблағро бо + ё - нависед. Мисол: <code>+100</code> ё <code>-50</code>")
+            return
+        amount = round(float(raw_amount[1:].replace(",", ".")), 2)
+        if not math.isfinite(amount) or amount <= 0:
+            await message.answer("❌ Маблағ бояд аз 0 зиёд бошад.")
+            return
+        action = "add" if raw_amount.startswith("+") else "deduct"
+
+    target_id = None
+    old_balance = new_balance = 0.0
+    async with get_session() as session:
+        user = await session.scalar(
+            select(User).where(func.lower(User.username) == username).with_for_update()
+        )
+        if user is None:
+            await message.answer(
+                f"❌ @{html.escape(username)} ёфт нашуд. Мизоҷ бояд қаблан ботро оғоз карда бошад ва username дошта бошад."
+            )
+            return
+
+        target_id = user.id
+        old_balance = round(float(user.wallet_balance_somoni or 0), 2)
+        if action is None:
+            await message.answer(
+                "👤 <b>Ҳамёни мизоҷ</b>\n"
+                f"Username: @{html.escape(username)}\n"
+                f"Баланс: <b>{old_balance:.2f} сомонӣ</b>"
+            )
+            return
+        if action == "deduct" and amount > old_balance:
+            await message.answer(f"❌ Баланс кофӣ нест. Ҳоло: {old_balance:.2f} сомонӣ.")
+            return
+
+        delta = amount if action == "add" else -amount
+        new_balance = round(old_balance + delta, 2)
+        user.wallet_balance_somoni = new_balance
+        session.add(WalletTransaction(
+            user_id=target_id,
+            amount_somoni=delta,
+            kind="admin_adjust" if action == "add" else "admin_deduct",
+            reference=f"admin_wallet:{message.from_user.id}:{uuid4().hex}",
+            note=f"admin:{message.from_user.id}; old:{old_balance:.2f}; new:{new_balance:.2f}",
+        ))
+        await session.commit()
+
+    await message.answer(
+        "✅ <b>Баланс нав шуд</b>\n"
+        f"Мизоҷ: @{html.escape(username)}\n"
+        f"Пеш: {old_balance:.2f} сомонӣ\n"
+        f"Ҳозир: <b>{new_balance:.2f} сомонӣ</b>\n"
+        f"Амал: {'илова шуд' if action == 'add' else 'кам карда шуд'} {amount:.2f} сомонӣ"
+    )
+    try:
+        await message.bot.send_message(
+            target_id,
+            f"💳 Баланси ҳамёни шумо тағйир дода шуд. Баланс ҳозир: {new_balance:.2f} сомонӣ",
+        )
+    except Exception:
+        pass
 
 
 @router.message(Command("walletpending"))
