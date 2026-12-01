@@ -114,19 +114,19 @@ async def _send_success_receipt(bot: Bot, orders: list[Order], products: dict[in
             payment_method=method,
             when_text=when,
             amount_somoni=total,
-            bot_name="FF MARGEDAR",
+            bot_name="TAJ ALMOS",
             template_image=template_image,
         )
         await bot.send_photo(
             chat_id=primary.user_id,
             photo=BufferedInputFile(png, filename=f"ff_margedar_receipt_{primary.id}.png"),
-            caption="🧾 Чеки фармоиши шумо — FF MARGEDAR",
+            caption="🧾 Чеки фармоиши шумо — TAJ ALMOS",
         )
     except Exception:
         items_block = "\n".join(f"• {name}" for name in items)
         await bot.send_message(
             primary.user_id,
-            "🧾 <b>FF MARGEDAR — Чеки фармоиш</b>\n\n"
+            "🧾 <b>TAJ ALMOS — Чеки фармоиш</b>\n\n"
             "✅ <b>МУВАФФАҚ</b>\n"
             f"Фармоиш №: <code>#{primary.id}</code>\n"
             f"Маҳсулот: {items_block}\n"
