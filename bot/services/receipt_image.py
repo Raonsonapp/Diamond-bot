@@ -110,7 +110,7 @@ def generate_receipt_image(
     payment_method: str,
     when_text: str,
     amount_somoni: float,
-    bot_name: str = "FF MARGEDAR",
+    bot_name: str = "TAJ ALMOS",
     template_image: bytes | None = None,
 ) -> bytes:
     """Returns a personalized receipt using the supplied 9:16 template when available."""
