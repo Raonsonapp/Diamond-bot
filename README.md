@@ -1,5 +1,5 @@
 ---
-title: FF MARGEDAR BOT
+title: TAJ ALMOS BOT
 emoji: 💎
 colorFrom: blue
 colorTo: green
@@ -235,7 +235,7 @@ Treat API keys as passwords. Do not embed a server-side key in public browser Ja
 - Барои гирифтани `file_id`, аз аккаунти админ ба бот видеои MP4/GIF фиристед.
   Бот `file_id`-ро бармегардонад; онро дар Environment-и хостинг ҳамчун
   `WELCOME_ANIMATION_FILE_ID` гузоред. Файли видео ё токенҳоро ба Git commit накунед.
-- Барои таҷрибаи фарқкунанда аз ботҳои дигар, менюи мавҷудаи FF MARGEDAR,
+- Барои таҷрибаи фарқкунанда аз ботҳои дигар, менюи мавҷудаи TAJ ALMOS,
   матнҳои тоҷикӣ, нишонаҳои 💎/🎁 ва ҷараёни фармоиши худро нигоҳ доред.
   Ҳаракатҳои видео барои сохтани аниматсияи истиқбол ҳамчун илҳоми умумӣ истифода
   мешаванд; тарҳи рақиб айнан нусхабардорӣ намешавад.
