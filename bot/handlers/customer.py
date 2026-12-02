@@ -2155,6 +2155,30 @@ async def awaiting_admin_review_reply(message: Message, state: FSMContext) -> No
     )
 
 
+@router.callback_query(F.data.regexp(r"^review:write:\\d+$"))
+async def start_review(callback: CallbackQuery, state: FSMContext) -> None:
+    """Re-open the review input from its persistent button, even after a bot restart."""
+    from bot.db.repo import get_order
+
+    order_id = int(callback.data.rsplit(":", 1)[1])
+    async with get_session() as session:
+        order = await get_order(session, order_id)
+        if order is None or order.user_id != callback.from_user.id:
+            await callback.answer("Фармоиш ёфт нашуд.", show_alert=True)
+            return
+        if order.status != OrderStatus.DELIVERED:
+            await callback.answer("Отзыв баъди расидани фармоиш дастрас мешавад.", show_alert=True)
+            return
+
+    await state.set_state(OrderFlow.awaiting_review)
+    await state.update_data(order_id=order_id)
+    await callback.answer()
+    await callback.message.answer(
+        "✍️ Лутфан, фикру мулоҳизаи худро дар бораи фармоиш ва хизматрасонӣ нависед.\n"
+        "💚 Назари шумо барои TAJ ALMOS муҳим аст!"
+    )
+
+
 @router.message(OrderFlow.awaiting_review, F.text)
 async def receive_review(message: Message, state: FSMContext) -> None:
     from bot.db.repo import get_order
@@ -2168,7 +2192,7 @@ async def receive_review(message: Message, state: FSMContext) -> None:
         try:
             async with get_session() as session:
                 order = await get_order(session, order_id)
-                if order is not None:
+                if order is not None and order.user_id == message.from_user.id and order.status == OrderStatus.DELIVERED:
                     product = await get_product(session, order.product_id)
                     if product is not None:
                         await post_review_announcement(
