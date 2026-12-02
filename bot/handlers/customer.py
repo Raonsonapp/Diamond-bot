@@ -2155,7 +2155,7 @@ async def awaiting_admin_review_reply(message: Message, state: FSMContext) -> No
     )
 
 
-@router.callback_query(F.data.regexp(r"^review:write:\\d+$"))
+@router.callback_query(F.data.regexp(r"^review:write:\d+$"))
 async def start_review(callback: CallbackQuery, state: FSMContext) -> None:
     """Re-open the review input from its persistent button, even after a bot restart."""
     from bot.db.repo import get_order
