@@ -351,7 +351,8 @@ def payment_method_keyboard() -> InlineKeyboardMarkup:
 def review_prompt_keyboard(order_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_button(text="⏭ Гузарондан", callback_data=f"review:skip:{order_id}")]
+            [_button(text="✍️ Навиштани отзыв", callback_data=f"review:write:{order_id}")],
+            [_button(text="⏭ Гузарондан", callback_data=f"review:skip:{order_id}")],
         ]
     )
 
