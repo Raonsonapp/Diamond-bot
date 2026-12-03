@@ -410,7 +410,11 @@ async def api_order_status(request: web.Request) -> web.Response:
 
 def register_wallet_api(app: web.Application, bot) -> None:
     app["telegram_bot"] = bot
-    app.router.add_post("/api/v1/admin/login", api_admin_login)\n    app.router.add_post("/api/v1/admin/logout", api_admin_logout)\n    app.router.add_get("/api/v1/admin/overview", api_admin_overview)\n    app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)\n    app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
+    app.router.add_post("/api/v1/admin/login", api_admin_login)
+    app.router.add_post("/api/v1/admin/logout", api_admin_logout)
+    app.router.add_get("/api/v1/admin/overview", api_admin_overview)
+    app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)
+    app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
     app.router.add_get("/api/v1/products", api_products)
