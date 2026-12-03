@@ -3,6 +3,10 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
+import hmac
+import time
+import base64
 from datetime import datetime, timezone
 
 from aiohttp import web
@@ -74,6 +78,101 @@ async def _authenticate(request: web.Request) -> int | None:
         )
         key = result.scalar_one_or_none()
         return key.user_id if key else None
+
+
+_ADMIN_ATTEMPTS: dict[str, list[float]] = {}
+
+
+def _admin_session_token(phone: str) -> str:
+    payload = {"role": "admin", "phone": phone, "exp": int(time.time()) + 8 * 60 * 60}
+    raw = json.dumps(payload, separators=(",", ":")).encode()
+    part = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    sig = hmac.new(_session_secret(), part.encode(), hashlib.sha256).hexdigest()
+    return part + "." + sig
+
+
+def _is_admin(request: web.Request) -> bool:
+    token = request.cookies.get("td_admin", "")
+    try:
+        part, signature = token.split(".", 1)
+        expected = hmac.new(_session_secret(), part.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            return False
+        payload = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        return payload.get("role") == "admin" and payload.get("phone") == os.getenv("TAJ_ADMIN_PHONE", "") and int(payload.get("exp", 0)) >= int(time.time())
+    except Exception:
+        return False
+
+
+async def api_admin_login(request: web.Request) -> web.Response:
+    # The phone and PIN are server-side environment secrets, never sent to the
+    # browser bundle. This low-cost PIN option is intentionally single-admin.
+    try:
+        body = await request.json()
+        phone = str(body.get("phone", "")).strip()
+        pin = str(body.get("pin", "")).strip()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    configured_phone = os.getenv("TAJ_ADMIN_PHONE", "")
+    configured_pin = os.getenv("TAJ_ADMIN_PIN", "")
+    if not configured_phone or not configured_pin:
+        return web.json_response({"error": "admin_login_not_configured"}, status=503)
+    ip = request.headers.get("CF-Connecting-IP", request.remote or "unknown")
+    now = time.time()
+    attempts = [stamp for stamp in _ADMIN_ATTEMPTS.get(ip, []) if now - stamp < 900]
+    if len(attempts) >= 5:
+        _ADMIN_ATTEMPTS[ip] = attempts
+        return web.json_response({"error": "too_many_attempts"}, status=429)
+    if not hmac.compare_digest(phone, configured_phone) or not hmac.compare_digest(pin, configured_pin):
+        attempts.append(now)
+        _ADMIN_ATTEMPTS[ip] = attempts
+        return web.json_response({"error": "invalid_credentials"}, status=401)
+    _ADMIN_ATTEMPTS.pop(ip, None)
+    response = web.json_response({"ok": True})
+    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="Strict", max_age=28800, path="/")
+    return response
+
+
+async def api_admin_logout(request: web.Request) -> web.Response:
+    response = web.json_response({"ok": True})
+    response.del_cookie("td_admin", path="/")
+    return response
+
+
+async def api_admin_overview(request: web.Request) -> web.Response:
+    if not _is_admin(request):
+        return web.json_response({"error": "admin_required"}, status=401)
+    async with get_session() as session:
+        users_count = (await session.execute(select(User))).scalars().all()
+        products = (await session.execute(select(Product).order_by(Product.id))).scalars().all()
+        orders = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(100))).scalars().all()
+        return web.json_response({
+            "stats": {"users": len(users_count), "products": len(products), "orders": len(orders)},
+            "products": [{"id": p.id, "name": p.display_name, "category": p.category.value, "quantity": p.total_diamonds, "price_somoni": p.price_somoni, "active": p.is_active} for p in products],
+            "orders": [{"id": o.id, "user_id": o.user_id, "product_id": o.product_id, "recipient": o.ff_player_id, "amount_somoni": o.amount_somoni, "status": o.status.value, "created_at": o.created_at.isoformat() if o.created_at else None} for o in orders]
+        })
+
+
+async def api_admin_product_update(request: web.Request) -> web.Response:
+    if not _is_admin(request):
+        return web.json_response({"error": "admin_required"}, status=401)
+    try:
+        product_id = int(request.match_info["product_id"])
+        body = await request.json()
+        price = float(body.get("price_somoni"))
+        active = bool(body.get("active", True))
+        if price < 0 or price > 100000:
+            raise ValueError
+    except Exception:
+        return web.json_response({"error": "invalid_product_update"}, status=400)
+    async with get_session() as session:
+        product = await session.get(Product, product_id)
+        if product is None:
+            return web.json_response({"error": "product_not_found"}, status=404)
+        product.price_somoni = price
+        product.is_active = active
+        await session.commit()
+    return web.json_response({"ok": True})
 
 
 async def api_telegram_login(request: web.Request) -> web.Response:
@@ -311,7 +410,7 @@ async def api_order_status(request: web.Request) -> web.Response:
 
 def register_wallet_api(app: web.Application, bot) -> None:
     app["telegram_bot"] = bot
-    app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
+    app.router.add_post("/api/v1/admin/login", api_admin_login)\n    app.router.add_post("/api/v1/admin/logout", api_admin_logout)\n    app.router.add_get("/api/v1/admin/overview", api_admin_overview)\n    app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)\n    app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
     app.router.add_get("/api/v1/products", api_products)
