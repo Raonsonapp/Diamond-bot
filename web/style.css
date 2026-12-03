@@ -414,3 +414,13 @@ body{padding-bottom:calc(var(--td-nav-h) + env(safe-area-inset-bottom) + 20px)!i
 @media(max-width:700px){#td-app{padding:14px 14px 24px}.td-game-grid,.td-game-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.td-game-card{padding:9px;border-radius:17px}.td-game-art{height:clamp(112px,31vw,155px)}.td-game-copy{min-height:66px}.td-game-copy h3{font-size:13px}.td-game-copy p{font-size:9px}.td-game-open{font-size:10px;min-height:39px;padding:8px}.td-products{grid-template-columns:minmax(0,1fr)}.td-welcome{padding-top:18px}.td-welcome h1{font-size:clamp(29px,8.8vw,44px)}.td-home-actions{display:grid;grid-template-columns:1fr 1fr}.td-home-actions>*{min-width:0;font-size:11px;padding:11px 8px}.td-page-head{padding-top:8px}.td-screen{min-height:calc(100dvh - 130px)}}
 @media(max-width:360px){.td-game-grid,.td-game-grid.compact{gap:8px}.td-game-card{padding:7px}.td-game-copy h3{font-size:12px}.bottom-nav{width:calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right))!important}.bottom-nav .nav-label{font-size:7.5px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Ensure header and app shell never inherit legacy half-width landing-page constraints */
+.app-header{display:flex;width:100%;max-width:none;min-width:0;margin:0;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));box-sizing:border-box}
+.app-header .brand{min-width:0;flex:1}
+.app-header .header-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#app-main,.app-header,.bottom-nav{left:auto;right:auto}
+#td-app,.td-screen{width:100%;max-width:1160px;margin-left:auto;margin-right:auto}
+.td-screen[data-screen="home"]{display:block}
+.td-screen[data-screen="games"],.td-screen[data-screen="orders"],.td-screen[data-screen="support"],.td-screen[data-screen="profile"]{display:block}
+@media(max-width:700px){.app-header{padding-left:14px;padding-right:14px}.app-header .brand b{white-space:nowrap}.app-header .brand small{white-space:nowrap}}
