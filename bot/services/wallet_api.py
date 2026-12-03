@@ -92,7 +92,7 @@ async def api_telegram_login(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_login_payload"}, status=400)
     if not config.bot_token or not supplied_hash or user_id <= 0 or abs(int(time.time()) - auth_date) > 86400:
         return web.json_response({"error": "login_expired_or_invalid"}, status=401)
-    check = "\\n".join(f"{k}={data[k]}" for k in sorted(data) if k != "hash")
+    check = "\n".join(f"{k}={data[k]}" for k in sorted(data) if k != "hash")
     secret = hashlib.sha256(config.bot_token.encode()).digest()
     expected = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, supplied_hash):
