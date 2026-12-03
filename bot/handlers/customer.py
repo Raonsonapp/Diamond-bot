@@ -101,7 +101,7 @@ def _format_local_datetime(dt) -> str:
 
 router = Router(name="customer")
 
-WELCOME_TEXT = "Хуш омадед ба TAJ ALMOS! 💎\nМагазини фурӯши хидматҳои рақамӣ.\n\nЧиро интихоб мекунед?"
+WELCOME_TEXT = "Хуш омадед ба TAJ DONATOR! 💎\nМагазини фурӯши хидматҳои рақамӣ.\n\nЧиро интихоб мекунед?"
 
 
 
@@ -216,7 +216,7 @@ async def _show_main_menu(
         try:
             await message.answer_video(
                 video=config.welcome_animation_file_id,
-                caption="💎 TAJ ALMOS — хуш омадед!\n\n📋 Бахшро интихоб кунед:",
+                caption="💎 TAJ DONATOR — хуш омадед!\n\n📋 Бахшро интихоб кунед:",
                 supports_streaming=True,
                 reply_markup=main_menu_keyboard(),
             )
@@ -299,7 +299,7 @@ async def customer_products_command(message: Message, state: FSMContext) -> None
 async def tutorial_command(message: Message) -> None:
     """Customer-facing Tajik text guide; no video or external emoji-pack links."""
     await message.answer(
-        "🎮 <b>Дастури истифодаи TAJ ALMOS</b>\n\n"
+        "🎮 <b>Дастури истифодаи TAJ DONATOR</b>\n\n"
         "1️⃣ <b>Хариди маҳсулоти Free Fire:</b> «🎮 Бозиҳо» → минтақаро интихоб кунед → «Алмазҳо ва Ваучерҳо» ё «Level Up» → бастаро интихоб кунед.\n"
         "2️⃣ <b>ID-и бозингар:</b> ID-и дурусти Free Fire-ро ворид карда, фармоишро тасдиқ кунед.\n"
         "3️⃣ <b>Пардохт:</b> усули пардохтро интихоб карда, маблағи нишон додашударо пардохт намоед ва расидро фиристед.\n"
@@ -382,7 +382,7 @@ async def menu_main(callback: CallbackQuery, state: FSMContext) -> None:
     # message where possible; otherwise remove the old menu message first.
     await state.clear()
     await callback.answer()
-    caption = "💎 TAJ ALMOS — хуш омадед!\n\n📋 Менюи асосӣ — бахшро интихоб кунед:"
+    caption = "💎 TAJ DONATOR — хуш омадед!\n\n📋 Менюи асосӣ — бахшро интихоб кунед:"
 
     if callback.message.video or callback.message.animation:
         try:
@@ -446,7 +446,7 @@ async def persistent_menu_button(message: Message, state: FSMContext) -> None:
         try:
             await message.answer_video(
                 video=config.welcome_animation_file_id,
-                caption="💎 TAJ ALMOS — хуш омадед!\n\n📋 Бахшро интихоб кунед:",
+                caption="💎 TAJ DONATOR — хуш омадед!\n\n📋 Бахшро интихоб кунед:",
                 supports_streaming=True,
                 reply_markup=main_menu_keyboard(),
             )
@@ -528,7 +528,7 @@ async def reply_review_channel(message: Message, state: FSMContext) -> None:
 async def reply_contact(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
-        "💬 Барои тамос бо TAJ ALMOS танҳо Telegram-ро истифода баред. "
+        "💬 Барои тамос бо TAJ DONATOR танҳо Telegram-ро истифода баред. "
         "Рақами телефон ва WhatsApp дар бот нишон дода намешавад.",
         reply_markup=contact_keyboard(),
     )
@@ -539,7 +539,7 @@ async def support_command(message: Message, state: FSMContext) -> None:
     """Quick access to Telegram-only support from any point in the bot."""
     await state.clear()
     await message.answer(
-        "💬 Дастгирии TAJ ALMOS дар Telegram:",
+        "💬 Дастгирии TAJ DONATOR дар Telegram:",
         reply_markup=contact_keyboard(),
     )
 
@@ -558,7 +558,7 @@ async def reply_about(message: Message, state: FSMContext) -> None:
         orders_count = await count_total_delivered_orders(session)
 
     text = (
-        "ℹ️ Дар бораи TAJ ALMOS\n\n"
+        "ℹ️ Дар бораи TAJ DONATOR\n\n"
         "🤖 Боти расмии фурӯши хидматҳои рақамӣ дар Тоҷикистон\n\n"
         "🎮 Хизматҳо: Free Fire diamonds, Telegram Stars\n"
         "🚀 Афзалиятҳо: суръати баланд (1-5 дақ.), бехатар\n\n"
@@ -901,7 +901,7 @@ async def menu_about(callback: CallbackQuery) -> None:
         orders_count = await count_total_delivered_orders(session)
 
     text = (
-        "ℹ️ Дар бораи TAJ ALMOS\n\n"
+        "ℹ️ Дар бораи TAJ DONATOR\n\n"
         "🤖 Боти расмии фурӯши хидматҳои рақамӣ дар Тоҷикистон\n\n"
         "🎮 Хизматҳо: Free Fire diamonds, Telegram Stars\n"
         "🚀 Афзалиятҳо: суръати баланд (1-5 дақ.), бехатар\n\n"
@@ -969,7 +969,7 @@ async def menu_bonus(callback: CallbackQuery) -> None:
         )
 
     text = (
-        "💚 <b>ХАЗИНАИ ТУҲФАҲОИ TAJ ALMOS</b>\n"
+        "💚 <b>ХАЗИНАИ ТУҲФАҲОИ TAJ DONATOR</b>\n"
         "━━━━━━━━━━━━━━━━━━\n\n"
         "🎁 <b>ҚУРЪАКАШИИ ХАРИДОРОН</b>\n"
         "🌟 Ҳар 25 харидори гуногун — як ғолиб!\n\n"
@@ -2175,7 +2175,7 @@ async def start_review(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
     await callback.message.answer(
         "✍️ Лутфан, фикру мулоҳизаи худро дар бораи фармоиш ва хизматрасонӣ нависед.\n"
-        "💚 Назари шумо барои TAJ ALMOS муҳим аст!"
+        "💚 Назари шумо барои TAJ DONATOR муҳим аст!"
     )
 
 
@@ -2351,7 +2351,7 @@ async def wallet_command(message: Message) -> None:
         for tx in history
     ) or "Ҳоло амалиёт нест."
     await message.answer(
-        f"👛 <b>Ҳамёни TAJ ALMOS</b>\nБаланс: <b>{balance:.2f} сомонӣ</b>\n\n"
+        f"👛 <b>Ҳамёни TAJ DONATOR</b>\nБаланс: <b>{balance:.2f} сомонӣ</b>\n\n"
         f"<b>Амалиёти охирин:</b>\n{history_text}\n\n"
         "Маблағи пуркуниро интихоб кунед. Пуркунӣ дастӣ тасдиқ мешавад: "
         "админ бояд ворид шудани маблағро дар ҳисоби қабулкунанда санҷад.",
