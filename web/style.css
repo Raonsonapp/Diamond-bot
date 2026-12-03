@@ -129,3 +129,91 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   .hero-content{grid-row:auto}
   .bottom-nav{bottom:4px;min-height:52px}
 }
+
+
+/* Premium mobile redesign v2 */
+:root{--bg:#030a06;--panel:#0a1710;--panel2:#10271a;--green:#38f58b;--lime:#c2ffd7;--text:#f3fff7;--muted:#91a99a;--line:#7df5a51c}
+body{background:radial-gradient(ellipse at 50% 0%,#0d2818 0%,#030a06 46%);padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.header{position:sticky;top:0;z-index:40;height:68px;background:#030a06eF;backdrop-filter:blur(18px);border-bottom:1px solid #8dffb31a}
+.brand-logo{border-radius:50%;box-shadow:0 0 0 1px #44f58b,0 0 20px #35f08038}
+.hero{min-height:0}
+.game-card{border-radius:22px;background:linear-gradient(150deg,#10251a,#08120c 75%);box-shadow:0 18px 40px #0004}
+.game-art{border-radius:16px;background:radial-gradient(ellipse at 70% 25%,#276e43,#102619 50%,#08140c 100%)}
+.wide-btn{min-height:48px;border-radius:13px}
+.bottom-nav{left:10px;right:10px;transform:none;width:auto;max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));box-sizing:border-box}
+.bottom-nav a,.bottom-nav button{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.bottom-nav .nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){
+ .header{height:62px;padding:0 15px}
+ .brand-logo{width:42px;height:42px}
+ .hero{display:flex;flex-direction:column;gap:0;padding-top:13px;padding-bottom:22px;align-items:stretch}
+ .hero-visual{order:0;height:178px;width:100%;transform:none;margin:0 auto 8px}
+ .crystal{font-size:90px}
+ .r1{width:220px;height:125px}
+ .r2{width:175px;height:205px}
+ .visual-grid{inset:0;background-size:26px 26px}
+ .fc1{top:10px;right:3%}
+ .fc2{bottom:22px;left:2%}
+ .float-card{padding:8px 10px;font-size:9px}
+ .float-card small{font-size:7px}
+ .visual-caption{bottom:0;font-size:7px;letter-spacing:2.5px}
+ .hero-content{order:1;text-align:left}
+ .live-label{font-size:8px;letter-spacing:1.2px}
+ h1{font-size:clamp(35px,9.8vw,48px);line-height:1.04;letter-spacing:-2px;margin:13px 0 12px}
+ .hero-content>p{font-size:12px;line-height:1.65;margin:0;max-width:100%}
+ .hero-actions{margin-top:17px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .hero-actions .btn{font-size:10px;min-height:47px;padding:11px 9px;justify-content:center;gap:5px;text-align:center}
+ .hero-meta{margin-top:17px;display:flex;gap:8px 15px;font-size:9px}
+ .ticker{padding:10px 0;font-size:8px;letter-spacing:1.4px}
+ .ticker span{padding:0 9px}
+ .section,.benefits,.steps-section{padding-top:37px;padding-bottom:17px}
+ .section-head{margin-bottom:17px}
+ .section-head h2,.faq h2{font-size:25px;line-height:1.15;letter-spacing:-.8px}
+ .section-head label,.faq label{font-size:8px;letter-spacing:1.5px}
+ .section-note{font-size:9px;line-height:1.5}
+ .game-grid{grid-template-columns:1fr;gap:12px}
+ .game-card{padding:11px;border-radius:18px}
+ .game-art{height:145px}
+ .game-chip{top:10px;left:10px;padding:6px 8px}
+ .ff-emblem{font-size:70px;right:22px;top:18px}
+ .art-title{font-size:24px;left:17px;bottom:17px}
+ .art-orb{font-size:26px;right:24px;bottom:13px}
+ .game-info{padding:13px 2px 10px}
+ .game-info h3{font-size:15px}
+ .game-info p{font-size:9px}
+ .round-arrow{width:34px;height:34px}
+ .wide-btn{padding:11px 13px;font-size:10px}
+ .benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .benefit{padding:13px;border-radius:13px}
+ .benefit>span{font-size:21px}
+ .benefit h3{font-size:10px;line-height:1.35;margin:9px 0 5px}
+ .benefit p,.step p{font-size:9px;line-height:1.55}
+ .steps-grid{grid-template-columns:1fr;gap:9px}
+ .step{padding:15px;border-radius:13px}
+ .step>span{font-size:21px}
+ .step h3{font-size:12px;margin:9px 0 5px}
+ .telegram-panel{margin:28px 15px;padding:15px;border-radius:16px;grid-template-columns:42px minmax(0,1fr);gap:10px}
+ .telegram-symbol{width:42px;height:42px;flex-basis:42px;border-radius:13px}
+ .telegram-symbol svg{width:22px}
+ .telegram-panel h2{font-size:18px;line-height:1.2}
+ .telegram-panel p{font-size:9px;line-height:1.5}
+ .telegram-panel .btn{font-size:10px;padding:12px}
+ .faq{padding-top:25px;padding-bottom:35px;gap:8px}
+ .faq summary{font-size:11px}
+ .faq details p{font-size:10px}
+ .footer{padding-top:16px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ .footer p{font-size:9px}
+ .bottom-nav{bottom:max(7px,env(safe-area-inset-bottom));left:8px;right:8px;width:auto;min-height:66px;padding:6px 4px;border-radius:18px;background:rgba(3,13,7,.96);border:1px solid #3cf58b55;box-shadow:0 10px 35px #000b,0 0 22px #35f08018;backdrop-filter:blur(22px)}
+ .bottom-nav a,.bottom-nav button{min-height:51px;padding:5px 0;gap:3px}
+ .bottom-nav .nav-icon{font-size:18px}
+ .bottom-nav .nav-label{font-size:8px;letter-spacing:0}
+ #td-app{padding:14px 14px 24px}
+}
+@media(max-width:360px){
+ .hero-actions{grid-template-columns:1fr}
+ .hero-visual{height:158px}
+ .bottom-nav{left:5px;right:5px;padding-left:2px;padding-right:2px}
+ .bottom-nav .nav-label{font-size:7px}
+ .bottom-nav .nav-icon{font-size:16px}
+ .benefit-grid{grid-template-columns:1fr 1fr}
+}
