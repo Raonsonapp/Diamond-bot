@@ -267,6 +267,29 @@ async def api_create_order(request: web.Request) -> web.Response:
     }, status=202)
 
 
+async def api_orders(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    async with get_session() as session:
+        result = await session.execute(
+            select(Order).where(Order.user_id == user_id).order_by(Order.created_at.desc()).limit(50)
+        )
+        orders = list(result.scalars().all())
+        items = []
+        for order in orders:
+            product = await session.get(Product, order.product_id)
+            items.append({
+                "order_id": order.id,
+                "product": product.display_name if product else "Маҳсулот",
+                "recipient": order.ff_player_id,
+                "amount_somoni": round(float(order.amount_somoni), 2),
+                "status": order.status.value,
+                "created_at": order.created_at.isoformat() if order.created_at else None,
+            })
+    return web.json_response({"orders": items})
+
+
 async def api_order_status(request: web.Request) -> web.Response:
     user_id = await _authenticate(request)
     if user_id is None:
