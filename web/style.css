@@ -217,3 +217,12 @@ body{background:radial-gradient(ellipse at 50% 0%,#0d2818 0%,#030a06 46%);paddin
  .bottom-nav .nav-icon{font-size:16px}
  .benefit-grid{grid-template-columns:1fr 1fr}
 }
+
+/* Game and service logos from the repository assets/Logo catalog */
+.asset-art{display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at center,#17462b 0%,#09160e 72%)}
+.asset-art img{display:block;width:min(76%,240px);height:100%;max-height:150px;object-fit:contain;filter:drop-shadow(0 12px 20px #0008);position:relative;z-index:1}
+.asset-card{overflow:hidden}
+.asset-card .game-chip{z-index:2}
+.asset-card .game-info{min-height:68px}
+.asset-card .wide-btn{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media(max-width:600px){.asset-art{height:142px;padding:13px}.asset-art img{max-height:116px;width:min(78%,205px)}.asset-card .game-info{min-height:62px}}
