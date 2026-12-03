@@ -37,3 +37,95 @@ body{padding-bottom:95px}
 :root[data-td-theme="light"] .td-hero>span{color:#16743c}
 :root[data-td-theme="light"] .td-balance{background:#e8f8ed}
 @media(max-width:600px){#td-app{padding:20px 15px 30px}.td-top h2{font-size:22px}.td-product{gap:9px;padding:12px}.td-buy{padding:9px 10px;font-size:11px}}
+
+
+/* Phone-first responsive polish: compact screens, safe areas and touch targets */
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+body{overflow-x:hidden;min-width:320px}
+img,svg{max-width:100%}
+button,a{-webkit-tap-highlight-color:transparent}
+.header{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.bottom-nav{
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width:min(560px,calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  padding:7px 6px;
+  min-height:64px;
+}
+.bottom-nav a,.bottom-nav button{min-height:48px;touch-action:manipulation}
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+#td-app{width:100%;box-sizing:border-box}
+.td-product-info{overflow-wrap:anywhere}
+.td-buy{min-height:42px;white-space:nowrap}
+.td-setting select,.td-action{min-height:46px}
+@media(max-width:600px){
+  .header{height:64px;padding-left:14px;padding-right:14px}
+  .brand-logo{width:40px;height:40px}
+  .brand{gap:10px}
+  .brand b{font-size:14px}
+  .brand small{font-size:7px;letter-spacing:1.4px}
+  .telegram-btn{font-size:0;padding:10px;width:42px;height:42px;justify-content:center}
+  .telegram-btn svg{width:20px}
+  .wrap{padding-left:16px;padding-right:16px}
+  .hero{padding-top:20px;padding-bottom:28px}
+  .hero-visual{height:250px;transform:scale(.94);transform-origin:center}
+  .hero-content{min-width:0}
+  h1{font-size:clamp(39px,11vw,53px);letter-spacing:-2.5px;overflow-wrap:anywhere}
+  .hero-actions{display:grid;grid-template-columns:1fr;gap:10px}
+  .hero-actions .btn{justify-content:center;width:100%;box-sizing:border-box;min-height:48px}
+  .hero-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ticker{font-size:9px;padding:12px 0}
+  .section,.benefits,.steps-section{padding-top:42px;padding-bottom:24px}
+  .section-head h2,.faq h2{font-size:clamp(23px,7vw,29px)}
+  .game-grid{grid-template-columns:minmax(0,1fr);gap:13px}
+  .game-card{padding:12px}
+  .game-art{height:160px}
+  .benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .benefit{padding:14px}
+  .benefit h3{font-size:11px;margin:10px 0 6px}
+  .steps-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .step{padding:17px}
+  .telegram-panel{margin:35px 16px;padding:17px;grid-template-columns:46px minmax(0,1fr);gap:12px}
+  .telegram-panel h2{font-size:19px}
+  .telegram-panel p{font-size:10px}
+  .telegram-panel .btn{min-height:46px}
+  .faq{padding-top:28px;padding-bottom:38px}
+  .footer{padding-top:18px;padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+  #td-app{padding:17px 14px 25px}
+  .td-top h2{font-size:21px}
+  .td-card{padding:17px;border-radius:15px}
+  .td-hero{padding:19px}
+  .td-hero h2{font-size:24px}
+  .td-balance b{font-size:23px}
+  .td-product{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:11px}
+  .td-product-icon{font-size:23px}
+  .td-product-info b{font-size:12px}
+  .td-product-info small{font-size:9px}
+  .td-product-info strong{font-size:12px}
+  .td-buy{padding:9px 10px;font-size:10px}
+  .bottom-nav{border-radius:17px;min-height:62px;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .bottom-nav .nav-icon{font-size:18px}
+  .bottom-nav .nav-label{font-size:clamp(8px,2.2vw,10px);letter-spacing:-.15px}
+}
+@media(max-width:360px){
+  .bottom-nav{width:calc(100% - 12px);padding:5px 3px}
+  .bottom-nav a,.bottom-nav button{gap:3px;padding:6px 0}
+  .bottom-nav .nav-icon{font-size:16px}
+  .bottom-nav .nav-label{font-size:7.5px}
+  .td-product{grid-template-columns:28px minmax(0,1fr) auto;gap:7px;padding:9px}
+  .td-buy{padding:8px;font-size:9px}
+  .benefit-grid{grid-template-columns:minmax(0,1fr)}
+  .hero-visual{height:220px}
+  .float-card{font-size:9px;padding:9px}
+}
+@media(min-width:601px) and (max-width:900px){
+  .wrap{padding-left:24px;padding-right:24px}
+  .hero{gap:15px}
+  .hero-visual{transform:scale(.9)}
+  .benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:900px){
+  .hero{grid-template-columns:1fr 1fr;padding-top:15px}
+  .hero-visual{grid-row:auto;height:210px}
+  .hero-content{grid-row:auto}
+  .bottom-nav{bottom:4px;min-height:52px}
+}
