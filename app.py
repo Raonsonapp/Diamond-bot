@@ -23,9 +23,9 @@ def zero_gpu_runtime_check():
     """Small ZeroGPU callback required by the selected Space hardware."""
     return "ZeroGPU runtime is available. Telegram bot is running separately."
 
-with gr.Blocks(title="TAJ ALMOS BOT") as demo:
+with gr.Blocks(title="TAJ DONATOR BOT") as demo:
     gr.Markdown("""
-    # 💎 TAJ ALMOS BOT
+    # 💎 TAJ DONATOR BOT
 
     Telegram bot is started by this Space. Open Telegram and send /start.
 
