@@ -79,7 +79,7 @@ async def _authenticate(request: web.Request) -> int | None:
 async def api_telegram_login(request: web.Request) -> web.Response:
     import time, hmac
     from bot.config import config
-    if request.headers.get("Origin") and request.headers.get("Origin") != f"{request.scheme}://{request.host}":
+    forwarded_host = request.headers.get("X-Forwarded-Host", request.host)\n    if request.headers.get("Origin") and request.headers.get("Origin") != f"https://{forwarded_host}":
         return web.json_response({"error": "origin_not_allowed"}, status=403)
     try:
         data = await request.json()
