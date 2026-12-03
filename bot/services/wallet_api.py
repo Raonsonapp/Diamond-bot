@@ -19,7 +19,45 @@ from bot.formatting import format_price
 log = logging.getLogger(__name__)
 
 
+def _session_secret() -> bytes:
+    from bot.config import config
+    if not config.bot_token:
+        raise RuntimeError("BOT_TOKEN is required for website session signing")
+    return hashlib.sha256(("taj-donator-web-session:" + config.bot_token).encode()).digest()
+
+
+def _read_web_session(request: web.Request) -> int | None:
+    import base64, json, time, hmac
+    token = request.cookies.get("td_session", "")
+    try:
+        payload_part, signature = token.split(".", 1)
+        expected = hmac.new(_session_secret(), payload_part.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            return None
+        payload = json.loads(base64.urlsafe_b64decode(payload_part + "=" * (-len(payload_part) % 4)))
+        if int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        uid = int(payload["uid"])
+        return uid if uid > 0 else None
+    except Exception:
+        return None
+
+
+def _make_web_session(user_id: int, username: str | None, full_name: str | None) -> str:
+    import base64, json, time, hmac
+    payload = {"uid": user_id, "username": username, "name": full_name, "exp": int(time.time()) + 60 * 60 * 24 * 14}
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
+    part = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    sig = hmac.new(_session_secret(), part.encode(), hashlib.sha256).hexdigest()
+    return part + "." + sig
+
+
 async def _authenticate(request: web.Request) -> int | None:
+    # Website session cookie is signed by this bot server; browser never receives
+    # a reusable Telegram bot token or a customer's private API key.
+    session_user = _read_web_session(request)
+    if session_user is not None:
+        return session_user
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         return None
@@ -36,6 +74,51 @@ async def _authenticate(request: web.Request) -> int | None:
         )
         key = result.scalar_one_or_none()
         return key.user_id if key else None
+
+
+async def api_telegram_login(request: web.Request) -> web.Response:
+    import time, hmac
+    from bot.config import config
+    if request.headers.get("Origin") and request.headers.get("Origin") != f"{request.scheme}://{request.host}":
+        return web.json_response({"error": "origin_not_allowed"}, status=403)
+    try:
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError
+        auth_date = int(data.get("auth_date", 0))
+        user_id = int(data.get("id", 0))
+        supplied_hash = str(data.get("hash", ""))
+    except (ValueError, TypeError):
+        return web.json_response({"error": "invalid_login_payload"}, status=400)
+    if not config.bot_token or not supplied_hash or user_id <= 0 or abs(int(time.time()) - auth_date) > 86400:
+        return web.json_response({"error": "login_expired_or_invalid"}, status=401)
+    check = "\\n".join(f"{k}={data[k]}" for k in sorted(data) if k != "hash")
+    secret = hashlib.sha256(config.bot_token.encode()).digest()
+    expected = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, supplied_hash):
+        return web.json_response({"error": "telegram_signature_invalid"}, status=401)
+    username = str(data.get("username", ""))[:64] or None
+    first = str(data.get("first_name", ""))[:64]
+    last = str(data.get("last_name", ""))[:64]
+    full_name = (first + " " + last).strip()[:128] or username or str(user_id)
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            user = User(id=user_id, username=username, full_name=full_name)
+            session.add(user)
+        else:
+            user.username = username or user.username
+            user.full_name = full_name or user.full_name
+        await session.commit()
+    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name}})
+    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="Lax", max_age=1209600, path="/")
+    return response
+
+
+async def api_logout(request: web.Request) -> web.Response:
+    response = web.json_response({"ok": True})
+    response.del_cookie("td_session", path="/")
+    return response
 
 
 async def api_me(request: web.Request) -> web.Response:
