@@ -313,4 +313,4 @@ def register_wallet_api(app: web.Application, bot) -> None:
     app.router.add_get("/api/v1/me", api_me)
     app.router.add_get("/api/v1/products", api_products)
     app.router.add_post("/api/v1/orders", api_create_order)
-    app.router.add_get("/api/v1/orders/{order_id}", api_order_status)
+    app.router.add_get("/api/v1/orders", api_orders)\n    app.router.add_get("/api/v1/orders/{order_id}", api_order_status)
