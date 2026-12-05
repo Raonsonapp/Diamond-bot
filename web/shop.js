@@ -19,7 +19,7 @@ const games=[
 {id:"soon",name:"Mobile Legends",desc:"Ба наздикӣ дастрас мешавад",logo:"Mobile_Legends.png",icon:"⚔️",cats:[]},
 {id:"soon2",name:"Standoff 2",desc:"Ба наздикӣ дастрас мешавад",logo:"Stand_off.png",icon:"🎮",cats:[]}
 ];
-const asset=n=>"/assets/Logo/"+encodeURIComponent(n);
+const asset=n=>"https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/"+encodeURIComponent(n);
 const botUrl="https://t.me/"+BOT;
 function theme(){document.documentElement.dataset.tdTheme=state.theme;localStorage.setItem("td_theme",state.theme)}
 function navDraw(){nav.innerHTML=[["home","⌂"],["games","🎮"],["orders","▣"],["support","✈"],["profile","♙"]].map(([id,ic])=>'<button type="button" data-tab="'+id+'" aria-current="'+(state.tab===id?"page":"false")+'" class="'+(state.tab===id?"active":"")+'"><span class="nav-icon">'+ic+'</span><span class="nav-label">'+t(id)+'</span></button>').join("")}
