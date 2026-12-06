@@ -15,7 +15,7 @@ const games=[
 {id:"mlbb",name:"Mobile Legends",category:[],logo:"Mobile_Legends.png",desc:"Ба наздикӣ дастрас мешавад"},
 {id:"standoff",name:"Standoff 2",category:[],logo:"Stand_off.png",desc:"Ба наздикӣ дастрас мешавад"}
 ];
-const asset=n=>"/assets/Logo/"+encodeURIComponent(n);
+const asset=n=>"https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/"+encodeURIComponent(n);
 const iconPaths={
 home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
 gamepad:'<path d="M6 12h4m-2-2v4m7-2h.01M18 10h.01"/><path d="M7 6h10a4 4 0 0 1 3.9 3.1l1 4.5A3 3 0 0 1 19 17h-1.2l-2-2H8.2l-2 2H5a3 3 0 0 1-2.9-3.4l1-4.5A4 4 0 0 1 7 6Z"/>',
@@ -66,7 +66,7 @@ nav.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)go(
 document.getElementById("header-theme").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";theme();header()});
 document.getElementById("header-lang").addEventListener("click",()=>{state.lang=state.lang==="tg"?"ru":state.lang==="ru"?"en":"tg";localStorage.setItem("td_lang",state.lang);draw()});
 root.addEventListener("click",e=>{const target=e.target.closest("[data-go],[data-game],[data-buy]");if(!target)return;if(target.dataset.go){go(target.dataset.go);return}if(target.dataset.game){const g=target.dataset.game;if(g==="all"){state.game="all";draw();return}const game=games.find(x=>x.id===g);if(!game||!game.category.length)return;state.game=g;state.tab="games";draw();return}if(target.dataset.buy){if(!state.user){go("profile");return}const product=state.products.find(p=>Number(p.id)===Number(target.dataset.buy));if(product)showCheckout(product)}});
-root.addEventListener("input",e=>{if(e.target.id==="game-search"){state.query=e.target.value;const q=state.query.toLowerCase();root.querySelectorAll(".popular-card,.rail-game").forEach(el=>{el.hidden=q&&!el.textContent.toLowerCase().includes(q)});}});
+root.addEventListener("input",e=>{if(e.target.id==="game-search"){state.query=e.target.value;const q=state.query.toLowerCase();root.querySelectorAll(".popular-card,.rail-game,.product-card").forEach(el=>{el.hidden=q&&!el.textContent.toLowerCase().includes(q)});}});
 document.querySelector("[data-home]")?.addEventListener("click",e=>{e.preventDefault();go("home")});
 (async()=>{try{await refresh()}catch{}draw()})();
 })();
