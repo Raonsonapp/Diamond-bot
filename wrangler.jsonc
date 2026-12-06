@@ -3,6 +3,9 @@
   "name": "taj-donator",
   "main": "worker.js",
   "compatibility_date": "2026-12-03",
+  "vars": {
+    "BOT_API_ORIGIN": "https://diamond-bot-qakk.onrender.com"
+  },
   "assets": {
     "directory": "./web",
     "binding": "ASSETS",
