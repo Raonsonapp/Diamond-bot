@@ -19,3 +19,35 @@
 @media(max-width:520px){.app-header{height:62px;padding-inline:13px}.brand-mark{width:38px;height:38px;flex-basis:38px;border-radius:13px}.brand-copy b{font-size:11px}.brand-copy small{font-size:6px;letter-spacing:1.2px}.header-tools{gap:5px}.balance-chip{font-size:9px;padding:0 8px;min-height:34px}.icon-button{width:34px;min-height:34px;font-size:10px}.telegram-button{width:35px;height:35px;min-height:35px;padding:0;font-size:16px}.telegram-button span{display:none}#td-app{padding:15px 13px 28px}.featured{padding:17px;border-radius:22px}.featured h1{font-size:23px}.popular-grid{gap:7px}.popular-card{padding:11px 5px}.popular-card .game-mark{width:50px;height:50px}.product-grid{gap:8px}.product-card{padding:12px}.product-card strong{font-size:19px}.promo{gap:9px;padding:13px}.promo-copy b{font-size:11px}.promo-copy p{font-size:9px}.promo button{padding:9px 10px;font-size:9px}.section-heading h2{font-size:16px}}
 @media(max-width:360px){.balance-chip{display:none}.popular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom-nav .nav-label{font-size:8px}.td-product{gap:8px;padding:10px}.td-buy{padding-inline:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ZIP visual-system finish: crisp vector controls, original brand mark and checkout sheet. */
+.icon{display:block;flex:0 0 auto;max-width:none}
+.brand-mark{overflow:hidden;padding:0;background:#15100b}
+.brand-logo{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.td-logo .brand-logo{width:76px;height:76px;margin:auto;border-radius:22px;object-fit:cover}
+.home-search>.icon{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.quick-icon{font-size:0}
+.quick-icon .icon{width:23px;height:23px}
+.promo-icon{font-size:0;display:grid;place-items:center}
+.promo-icon .icon{width:28px;height:28px}
+.product-icon{font-size:0;display:inline-flex;color:var(--gold)}
+.product-icon .icon{width:25px;height:25px}
+.pill-price{display:inline-flex;align-items:center;gap:6px}
+.nav-icon{display:grid;place-items:center}
+.nav-icon .icon{width:20px;height:20px}
+.game-mark .icon{width:30px;height:30px;color:var(--gold2)}
+.td-avatar{font-size:0}
+.td-avatar .icon{width:30px;height:30px}
+.td-action .icon{width:17px;height:17px}
+.td-login .td-logo{filter:drop-shadow(0 0 20px #ffb34755)}
+.popular-card:disabled{opacity:.7;cursor:not-allowed}
+.td-modal{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:18px;background:rgba(8,6,4,.78);backdrop-filter:blur(12px)}
+.td-modal-card{position:relative;width:min(100%,430px);padding:25px;border:1px solid var(--line);border-radius:25px;background:var(--surface);box-shadow:0 25px 80px rgba(0,0,0,.5)}
+.td-modal-card h2{margin:12px 0 8px;font:600 22px Unbounded,Manrope,sans-serif}
+.td-modal-card .gold-button,.td-modal-card .dark-button{width:100%;margin-top:10px}
+.modal-close{position:absolute;right:16px;top:16px;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--raised);color:var(--fg)}
+.td-error{min-height:18px;margin:7px 0;color:var(--danger);font-size:12px}
+.td-toast{position:fixed;z-index:120;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border:1px solid #ffb34766;border-radius:16px;background:var(--surface);color:var(--gold2);font-size:12px;font-weight:800;box-shadow:0 14px 40px #0008}
+.td-balance b{font-variant-numeric:tabular-nums}
+.telegram-glyph{width:18px;height:18px;display:inline-block;background:currentColor;clip-path:polygon(0 38%,100% 0,78% 100%,55% 70%,40% 89%,39% 60%)}
+@media(max-width:520px){.brand-mark{width:38px;height:38px;flex-basis:38px}.td-modal-card{padding:22px 18px}}
