@@ -376,3 +376,18 @@ class BonusRaffleDraw(Base):
     prize_name: Mapped[str] = mapped_column(String(128), default="Ваучери Lite (90 алмаз)")
     prize_delivered: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RegistrationChallenge(Base):
+    """Short-lived one-time code challenge issued by the separate verification bot."""
+    __tablename__ = "bot_registration_challenges"
+
+    challenge_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    otp_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    telegram_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    full_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    expires_at: Mapped[int] = mapped_column(Integer, index=True)
+    sent_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    consumed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
