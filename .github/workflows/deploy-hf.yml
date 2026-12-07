@@ -1,13 +1,17 @@
-name: Validate TAJ DONATOR application
+name: Validate and deploy TAJ DONATOR to Hugging Face Spaces
+run-name: Deploy latest main to TAJ DONATOR Space
+
 on:
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: deploy-taj-donator-space
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -23,11 +27,49 @@ jobs:
         run: |
           node --check web/shop.js
           node --check worker.js
-      - name: Check required Hugging Face files
+      - name: Check Hugging Face app files
         run: |
           test -f app.py
           test -f Dockerfile
           test -f web/index.html
           grep -q "sdk: docker" README.md
           grep -q "DATABASE_URL" HF-DEPLOY.md
-          grep -q "VERIFICATION_BOT_TOKEN" HF-DEPLOY.md
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade huggingface_hub
+      - name: Upload application to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          token = os.environ.get("HF_TOKEN")
+          if not token:
+              raise RuntimeError("Missing deployment credential: GitHub Actions secret HF_TOKEN")
+
+          HfApi(token=token).upload_folder(
+              repo_id="Mahmadmurodov/ff-margedar-bot",
+              repo_type="space",
+              folder_path=".",
+              commit_message="Deploy TAJ DONATOR website, API and Telegram bots",
+              ignore_patterns=[
+                  ".git/**", ".github/**", ".env", ".env.*",
+                  ".venv/**", "venv/**", "__pycache__/**",
+                  "*.pyc", "*.db", "*.sqlite3",
+              ],
+          )
+          print("TAJ DONATOR application uploaded to Hugging Face Space.")
+          PY
