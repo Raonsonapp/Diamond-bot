@@ -100,7 +100,7 @@ a safe additive migration for the new bank column.
 
 The Worker variable `BOT_API_ORIGIN` must be:
 
-`https://mahmadmurodov-ff-margedar-bot.hf.space`
+`https://mahmadmurodov-tajikshop.hf.space`
 
 It proxies only `/api/*`; static storefront files are served from `web/`.
 The Hugging Face Space itself also serves the complete site at its root URL.
