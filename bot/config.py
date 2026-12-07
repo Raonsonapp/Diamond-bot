@@ -30,6 +30,9 @@ def _normalize_database_url(raw: str) -> str:
 @dataclass(frozen=True)
 class Config:
     bot_token: str = os.getenv("BOT_TOKEN", "")
+    # Separate Telegram bot used only to deliver website registration/login OTPs.
+    verification_bot_token: str = os.getenv("VERIFICATION_BOT_TOKEN", "")
+    verification_bot_username: str = os.getenv("VERIFICATION_BOT_USERNAME", "verification_taj_donator_bot")
     admin_chat_id: int = int(os.getenv("ADMIN_CHAT_ID", "0") or "0")
     admin_user_ids: list[int] = field(
         default_factory=lambda: _int_list(os.getenv("ADMIN_USER_IDS", ""))
@@ -132,9 +135,9 @@ class Config:
 
     # Public shop channel: bot must be added there as admin with "Post
     # Messages" permission, otherwise announcements silently fail.
-    shop_channel_url: str = os.getenv("SHOP_CHANNEL_URL", "https://t.me/FF_MARGEDAR_CROUP")
-    review_channel_id: str = os.getenv("REVIEW_CHANNEL_ID", "@OTZIV_FF_MARGEDAR")
-    review_channel_url: str = os.getenv("REVIEW_CHANNEL_URL", "https://t.me/OTZIV_FF_MARGEDAR")
+    shop_channel_url: str = os.getenv("SHOP_CHANNEL_URL", "https://t.me/TAJ_DONATOR")
+    review_channel_id: str = os.getenv("REVIEW_CHANNEL_ID", "@OTZIV_TAJ_DONATOR")
+    review_channel_url: str = os.getenv("REVIEW_CHANNEL_URL", "https://t.me/OTZIV_TAJ_DONATOR")
 
     # Customer support is Telegram-only. Set this to the owner's public
     # Telegram username, e.g. https://t.me/your_support_account.
