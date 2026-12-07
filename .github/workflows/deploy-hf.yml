@@ -48,7 +48,7 @@ jobs:
           import app
           assert hasattr(app.app, "launch")
           assert callable(app._start_background_services)
-          assert app.INTERNAL_API_PORT == 7861
+          assert app.INTERNAL_API_PORT == 7862
           print("Gradio Server import and website/API routes loaded successfully.")
           PY
 
