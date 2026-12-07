@@ -35,7 +35,8 @@ jobs:
         run: |
           grep -Fq 'sdk: gradio' README.md
           grep -Fq 'app_file: app.py' README.md
-          grep -Fq 'app = Server(lifespan=lifespan)' app.py
+          grep -Fq 'app = Server()' app.py
+          grep -Fq '_start_background_services()' app.py
           test -f web/index.html
           test -f bot/services/wallet_api.py
           test -f bot/services/registration.py
@@ -46,7 +47,7 @@ jobs:
           python - <<'PY'
           import app
           assert hasattr(app.app, "launch")
-          assert callable(app.lifespan)
+          assert callable(app._start_background_services)
           assert app.INTERNAL_API_PORT == 7861
           print("Gradio Server import and website/API routes loaded successfully.")
           PY
