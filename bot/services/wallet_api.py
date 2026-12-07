@@ -180,7 +180,7 @@ async def api_admin_product_update(request: web.Request) -> web.Response:
 async def api_registration_start(request: web.Request) -> web.Response:
     """Create a short-lived challenge. The separate Telegram bot delivers the OTP."""
     import secrets
-    if not os.getenv("VERIFICATION_BOT_TOKEN"):
+    if not config.verification_bot_token:
         return web.json_response({"error": "registration_bot_not_configured"}, status=503)
     nonce = secrets.token_urlsafe(24)
     challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
@@ -429,6 +429,7 @@ async def api_wallet_topups(request: web.Request) -> web.Response:
     user_id = await _authenticate(request)
     if user_id is None:
         return web.json_response({"error": "unauthorized"}, status=401)
+    from bot.services.payments import _build_alif_link, _build_dc_link
     async with get_session() as session:
         rows = await session.execute(
             select(WalletTopupRequest)
@@ -438,7 +439,15 @@ async def api_wallet_topups(request: web.Request) -> web.Response:
         items = [{
             "request_id": row.id,
             "amount_somoni": round(float(row.amount_somoni), 2),
+            "bank": row.bank or "dc",
             "status": row.status,
+            "proof_submitted": row.payment_reference == "web_proof_submitted",
+            "payment_url": (
+                _build_alif_link(float(row.amount_somoni))
+                if (row.bank or "dc") == "alif"
+                else _build_dc_link(row.id, float(row.amount_somoni))
+            ),
+            "receiving_card_number": config.receiving_card_number,
             "created_at": row.created_at.isoformat() if row.created_at else None,
         } for row in rows.scalars().all()]
     return web.json_response({"topups": items})
@@ -456,13 +465,17 @@ async def api_wallet_topup_create(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_request"}, status=400)
     if amount not in (50, 100, 200, 500) or bank not in ("dc", "alif"):
         return web.json_response({"error": "invalid_amount_or_bank"}, status=400)
+    if bank == "dc" and not config.receiving_card_number:
+        return web.json_response({"error": "dc_payment_not_configured"}, status=503)
+    if bank == "alif" and not config.alif_dc_receiving_account:
+        return web.json_response({"error": "alif_payment_not_configured"}, status=503)
 
     from bot.services.payments import _build_alif_link, _build_dc_link
     async with get_session() as session:
         user = await session.get(User, user_id)
         if user is None:
             return web.json_response({"error": "account_not_found"}, status=404)
-        row = WalletTopupRequest(user_id=user_id, amount_somoni=float(amount), status="pending")
+        row = WalletTopupRequest(user_id=user_id, amount_somoni=float(amount), bank=bank, status="pending")
         session.add(row)
         await session.commit()
         await session.refresh(row)
@@ -519,10 +532,9 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
         topup = locked.scalar_one_or_none()
         if topup is None or topup.user_id != user_id or topup.status != "pending":
             return web.json_response({"error": "topup_not_found_or_closed"}, status=404)
-        proof_reference = f"web_proof_submitted:{topup.id}"
-        if topup.payment_reference == proof_reference:
+        if topup.payment_reference == "web_proof_submitted":
             return web.json_response({"error": "receipt_already_submitted"}, status=409)
-        topup.payment_reference = proof_reference
+        topup.payment_reference = "web_proof_submitted"
         amount = float(topup.amount_somoni)
         await session.commit()
 
@@ -561,7 +573,7 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
     if not delivered:
         async with get_session() as session:
             row = await session.get(WalletTopupRequest, int(request_id_raw))
-            if row and row.user_id == user_id and row.status == "pending" and row.payment_reference == f"web_proof_submitted:{row.id}":
+            if row and row.user_id == user_id and row.status == "pending" and row.payment_reference == "web_proof_submitted":
                 row.payment_reference = None
                 await session.commit()
         return web.json_response({"error": "could_not_forward_receipt_to_admin"}, status=503)
