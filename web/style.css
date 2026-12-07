@@ -61,3 +61,12 @@ body{background:radial-gradient(ellipse at 82% -8%,#513016 0,transparent 42%),ra
 .api-warning{border-color:#b77a2d;background:linear-gradient(135deg,#382719,#1b140f)}
 .api-warning p{overflow-wrap:anywhere}
 .guest-link{margin-top:16px}
+
+.auth-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;margin:16px 0;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.auth-switch button{border:0;border-radius:12px;padding:12px 8px;background:transparent;color:var(--muted);font:inherit;font-weight:700}
+.auth-switch button.active{background:var(--accent);color:#17110a}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted)}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:var(--line)}
+.auth-divider span{font-size:12px}
+#email-auth-form{display:grid;gap:12px}
+#email-auth-form .field{margin:0}
