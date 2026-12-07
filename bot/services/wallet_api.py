@@ -180,7 +180,7 @@ async def api_admin_product_update(request: web.Request) -> web.Response:
 async def api_registration_start(request: web.Request) -> web.Response:
     """Create a short-lived challenge. The separate Telegram bot delivers the OTP."""
     import secrets
-    if not os.getenv("VERIFICATION_BOT_TOKEN"):
+    if not config.verification_bot_token:
         return web.json_response({"error": "registration_bot_not_configured"}, status=503)
     nonce = secrets.token_urlsafe(24)
     challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
@@ -465,6 +465,10 @@ async def api_wallet_topup_create(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_request"}, status=400)
     if amount not in (50, 100, 200, 500) or bank not in ("dc", "alif"):
         return web.json_response({"error": "invalid_amount_or_bank"}, status=400)
+    if bank == "dc" and not config.receiving_card_number:
+        return web.json_response({"error": "dc_payment_not_configured"}, status=503)
+    if bank == "alif" and not config.alif_dc_receiving_account:
+        return web.json_response({"error": "alif_payment_not_configured"}, status=503)
 
     from bot.services.payments import _build_alif_link, _build_dc_link
     async with get_session() as session:
