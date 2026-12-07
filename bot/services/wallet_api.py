@@ -237,9 +237,9 @@ async def api_me(request: web.Request) -> web.Response:
 
 
 async def api_products(request: web.Request) -> web.Response:
-    user_id = await _authenticate(request)
-    if user_id is None:
-        return web.json_response({"error": "unauthorized"}, status=401)
+    # Product names, quantities and public retail prices are storefront data.
+    # Keep the catalog readable before Telegram sign-in; wallet and orders
+    # remain protected by _authenticate on their own endpoints.
     async with get_session() as session:
         result = await session.execute(
             select(Product).where(Product.is_active.is_(True)).order_by(Product.id)
