@@ -2484,3 +2484,32 @@ async def set_almaz_tj_prices(message: Message) -> None:
         + "\n".join(lines)
         + "\n\nБастаҳои бонусӣ ва бастаҳои такрорӣ муттаҳид/пинҳон шуданд."
     )
+
+
+
+@router.message(Command("postnews"))
+async def post_news_to_official_channel(message: Message) -> None:
+    """Publish an admin-written news update to the official TAJ DONATOR channel."""
+    if not is_admin(message.from_user.id):
+        await _reject_non_admin(message)
+        return
+    text = (message.text or "").partition(" ")[2].strip()
+    if not text:
+        await message.answer(
+            "Истифода: /postnews Матни хабар\\n\\n"
+            "Мисол: /postnews 💎 Навигарӣ дар TAJ DONATOR! Бастаҳои нав дастрас шуданд."
+        )
+        return
+    try:
+        await message.bot.send_message(
+            config.shop_channel_id,
+            text,
+            disable_web_page_preview=False,
+        )
+    except Exception:
+        logging.exception("Could not publish TAJ DONATOR news channel post")
+        await message.answer(
+            "❌ Хабар фиристода нашуд. Санҷ, ки бот дар @TAJ_DONATOR админ ва иҷозати Post Messages дорад."
+        )
+        return
+    await message.answer("✅ Хабар ба канали расмии TAJ DONATOR фиристода шуд.")

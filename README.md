@@ -3,16 +3,14 @@ title: TAJ DONATOR BOT
 emoji: 💎
 colorFrom: blue
 colorTo: green
-sdk: gradio
-sdk_version: 5.49.1
-app_file: app.py
+sdk: docker
+app_port: 7860
 pinned: false
 ---
 
-# Diamond Bot — боти фурӯши top-up-и Free Fire
+# TAJ DONATOR — website, API ва боти Telegram
 
-Боти Telegram барои фурӯши алмази Free Fire: мизоҷ бастаро интихоб мекунад, ID-и
-бозингарро медиҳад, пардохт мекунад, ва пас аз тасдиқ алмаз ба ҳисобаш мерасад.
+Ин Hugging Face Space сомонаи TAJ DONATOR, API-и версияи 1 ва ду боти Telegram-ро дар як сервер иҷро мекунад. Сомона аз ҷузвдони `web/` хизматрасонӣ мешавад; API, баланс, фармоишҳо ва ботҳо аз як пойгоҳи додаҳо истифода мебаранд.
 
 ## Чӣ тавр воқеан кор мекунад (муҳим)
 

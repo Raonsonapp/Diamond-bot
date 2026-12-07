@@ -1,5 +1,5 @@
-name: Deploy FF MARGEDAR to Hugging Face Spaces
-run-name: Deploy latest main to Hugging Face
+name: Deploy TAJ DONATOR website and bots to Hugging Face Spaces
+run-name: Deploy latest main to TAJ DONATOR Space
 
 on:
   workflow_dispatch:
@@ -14,26 +14,28 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-hf-space
+  group: deploy-taj-donator-space
   cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out latest main
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Verify Hugging Face app files
+      - name: Verify website and API app
         run: |
           test -f app.py
-          test -f requirements.txt
-          grep -q "@spaces.GPU" app.py
-          grep -q "^spaces" requirements.txt
-          echo "ZeroGPU entrypoint and dependency are present."
+          test -f Dockerfile
+          test -f web/index.html
+          test -f web/shop.js
+          grep -q "sdk: docker" README.md
+          grep -q "register_wallet_api" app.py
+          echo "Hugging Face website + API + bot entrypoint verified."
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -60,12 +62,12 @@ jobs:
               repo_id="Mahmadmurodov/ff-margedar-bot",
               repo_type="space",
               folder_path=".",
-              commit_message="Deploy latest main from GitHub Actions",
+              commit_message="Deploy TAJ DONATOR website, API and Telegram bots",
               ignore_patterns=[
                   ".git/**", ".github/**", ".env", ".env.*",
                   ".venv/**", "venv/**", "__pycache__/**",
                   "*.pyc", "*.db", "*.sqlite3",
               ],
           )
-          print("Latest main successfully uploaded to Hugging Face Space.")
+          print("TAJ DONATOR website/API deployed to Hugging Face Space.")
           PY
