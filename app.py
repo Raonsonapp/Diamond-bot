@@ -1,47 +1,109 @@
-"""Hugging Face Space entrypoint for the FF MARGEDAR Telegram bot.
+"""TAJ DONATOR Hugging Face Space: one process for website API and Telegram bots.
 
-Gradio serves the Space UI in a background thread. The Telegram bot runs
-on the main thread because aiogram installs OS signal handlers there.
+The storefront is served from /web, wallet/auth/order endpoints use the same
+SQLAlchemy database as the Telegram shop bot, and both Telegram bots poll from
+this single Space process. No Render service is involved.
 """
 import asyncio
 import logging
+import mimetypes
 import os
-import threading
+from pathlib import Path
 
 os.environ["PUBLIC_URL"] = ""
-os.environ["PORT"] = "7860"
+os.environ["PORT"] = os.getenv("PORT", "7860")
 
-import gradio as gr  # noqa: E402
-import spaces  # noqa: E402
-import main as bot_main  # noqa: E402
+from aiohttp import web
+from aiogram import Bot
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+
+import main as bot_main
+from bot.config import config
+from bot.services.wallet_api import register_wallet_api
+from bot.services.registration import run_verification_bot
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("ff_margedar.hf")
+log = logging.getLogger("taj_donator.space")
+WEB_ROOT = Path(__file__).resolve().parent / "web"
 
-@spaces.GPU
-def zero_gpu_runtime_check():
-    """Small ZeroGPU callback required by the selected Space hardware."""
-    return "ZeroGPU runtime is available. Telegram bot is running separately."
 
-with gr.Blocks(title="TAJ DONATOR BOT") as demo:
-    gr.Markdown("""
-    # 💎 TAJ DONATOR BOT
+async def _health(_request: web.Request) -> web.Response:
+    return web.json_response({"ok": True, "service": "TAJ DONATOR", "api": "v1"})
 
-    Telegram bot is started by this Space. Open Telegram and send /start.
 
-    This page is only the Space status page; bot commands are handled in Telegram.
-    """)
-    status = gr.Textbox(label="Space runtime check", interactive=False)
-    check = gr.Button("Check ZeroGPU runtime")
-    check.click(fn=zero_gpu_runtime_check, outputs=status)
+async def _static_file(request: web.Request) -> web.StreamResponse:
+    raw = request.match_info.get("path", "")
+    candidate = (WEB_ROOT / raw).resolve()
+    try:
+        candidate.relative_to(WEB_ROOT.resolve())
+    except ValueError:
+        raise web.HTTPForbidden()
+    if not raw:
+        candidate = WEB_ROOT / "index.html"
+    if candidate.is_file():
+        return web.FileResponse(candidate)
+    # Client-side navigation: unknown non-API paths return the storefront.
+    return web.FileResponse(WEB_ROOT / "index.html")
 
-def _serve_gradio():
-    demo.launch(server_name="0.0.0.0", server_port=7860, quiet=True)
+
+async def serve() -> None:
+    if not config.bot_token:
+        raise RuntimeError("BOT_TOKEN is not configured in Hugging Face Space secrets")
+
+    await bot_main._acquire_single_instance_lock()
+    shop_bot = Bot(
+        token=config.bot_token,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+    )
+    verification_bot = None
+    verification_task = None
+    runner = None
+    try:
+        await bot_main.init_db()
+        await bot_main.initialize_custom_emoji_icons(shop_bot)
+        dispatcher = bot_main.build_dispatcher()
+        await bot_main._set_bot_commands(shop_bot)
+
+        if config.verification_bot_token:
+            verification_bot = Bot(
+                token=config.verification_bot_token,
+                default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+            )
+            verification_task = asyncio.create_task(run_verification_bot(verification_bot))
+            log.info("Website Telegram OTP bot started")
+        else:
+            log.warning("VERIFICATION_BOT_TOKEN is missing; website registration OTP is disabled")
+
+        web_app = web.Application(client_max_size=8 * 1024 * 1024)
+        register_wallet_api(web_app, shop_bot)
+        web_app.router.add_get("/health", _health)
+        web_app.router.add_get("/", _static_file)
+        web_app.router.add_get("/{path:.*}", _static_file)
+
+        runner = web.AppRunner(web_app, access_log=log)
+        await runner.setup()
+        site = web.TCPSite(runner, host="0.0.0.0", port=config.port)
+        await site.start()
+        log.info("TAJ DONATOR website + /api/v1 listening on 0.0.0.0:%s", config.port)
+
+        # Keep Telegram shop polling and the public HTTP API alive in this same
+        # event loop and same Hugging Face Space container.
+        await bot_main.run_polling(shop_bot, dispatcher)
+    finally:
+        if runner is not None:
+            await runner.cleanup()
+        if verification_task is not None:
+            verification_task.cancel()
+            try:
+                await verification_task
+            except asyncio.CancelledError:
+                pass
+        if verification_bot is not None:
+            await verification_bot.session.close()
+        await shop_bot.session.close()
+        await bot_main._release_single_instance_lock()
+
 
 if __name__ == "__main__":
-    # Gradio runs separately so the main thread remains available to aiogram.
-    web_thread = threading.Thread(target=_serve_gradio, name="gradio-web", daemon=True)
-    web_thread.start()
-
-    # aiogram needs the main interpreter thread for signal.set_wakeup_fd().
-    asyncio.run(bot_main.main())
+    asyncio.run(serve())
