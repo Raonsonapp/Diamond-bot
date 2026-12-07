@@ -108,6 +108,8 @@ The Hugging Face Space itself also serves the complete site at its root URL.
 ## Deployment note
 
 GitHub source changes do not automatically update a Hugging Face Space unless
-a deploy integration is configured. The included GitHub Actions workflow runs
-source validation only; it does not need a Hugging Face token or runtime
-secrets. Keep all production credentials in Hugging Face Space secrets.
+a deploy integration is configured. The GitHub Actions workflow validates the source, then deploys it to the Space.
+It uses a deployment-only `HF_TOKEN` stored as a GitHub Actions secret; this is
+not an application/runtime credential. All bot tokens, database credentials,
+payment details and supplier secrets remain exclusively in Hugging Face Space
+secrets.
