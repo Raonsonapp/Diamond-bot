@@ -519,9 +519,10 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
         topup = locked.scalar_one_or_none()
         if topup is None or topup.user_id != user_id or topup.status != "pending":
             return web.json_response({"error": "topup_not_found_or_closed"}, status=404)
-        if topup.payment_reference == "web_proof_submitted":
+        proof_reference = f"web_proof_submitted:{topup.id}"
+        if topup.payment_reference == proof_reference:
             return web.json_response({"error": "receipt_already_submitted"}, status=409)
-        topup.payment_reference = "web_proof_submitted"
+        topup.payment_reference = proof_reference
         amount = float(topup.amount_somoni)
         await session.commit()
 
@@ -560,7 +561,7 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
     if not delivered:
         async with get_session() as session:
             row = await session.get(WalletTopupRequest, int(request_id_raw))
-            if row and row.user_id == user_id and row.status == "pending" and row.payment_reference == "web_proof_submitted":
+            if row and row.user_id == user_id and row.status == "pending" and row.payment_reference == f"web_proof_submitted:{row.id}":
                 row.payment_reference = None
                 await session.commit()
         return web.json_response({"error": "could_not_forward_receipt_to_admin"}, status=503)
