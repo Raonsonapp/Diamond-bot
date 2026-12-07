@@ -189,6 +189,11 @@ async def on_shutdown():
 async def public_health():
     if not startup_complete:
         return JSONResponse({"ok": False, "service": "TAJ DONATOR", "state": "starting"}, status_code=503)
+    if not shop_task or shop_task.done() or not verification_task or verification_task.done():
+        return JSONResponse(
+            {"ok": False, "service": "TAJ DONATOR", "state": "telegram_worker_stopped"},
+            status_code=503,
+        )
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             upstream = await client.get(f"http://{INTERNAL_API_HOST}:{INTERNAL_API_PORT}/health")
