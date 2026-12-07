@@ -44,6 +44,8 @@ _COLUMN_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     "bot_users": [
         ("username", "VARCHAR(64)"),
         ("full_name", "VARCHAR(128)"),
+        ("email", "VARCHAR(254)"),
+        ("password_hash", "VARCHAR(256)"),
         ("created_at", "DATETIME"),
         ("accepted_terms_at", "DATETIME"),
         ("referred_by", "BIGINT"),
@@ -184,6 +186,7 @@ async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await _apply_column_migrations(conn)
+        await conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_bot_users_email ON bot_users (email)")
 
     from bot.db.seed import seed_default_products
 
