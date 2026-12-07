@@ -6,6 +6,3 @@ asyncpg==0.30.0
 python-dotenv==1.0.1
 tzdata
 Pillow==11.0.0
-torch==2.8.0
-gradio==6.0.0
-spaces>=0.30.0,<1.0
