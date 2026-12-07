@@ -62,35 +62,56 @@ async def start_registration(message: Message, command: CommandObject) -> None:
 
 
 async def run_verification_bot(bot: Bot) -> None:
-    """Run the OTP bot with recovery from transient Telegram disconnects.
+    """Run OTP bot with an explicit getUpdates loop and transient recovery.
 
-    aiogram's start_polling() calls get_me() before entering its polling loop.
-    A short Hugging Face outbound-network interruption at that exact point
-    otherwise escapes the dispatcher and terminates the whole Space.
+    Dispatcher.start_polling() performs an initial get_me() inside its
+    internal polling task. In this Space that startup request can be
+    disconnected by the outbound network and escape the task lifecycle.
+    Using get_updates() directly keeps every Telegram request inside this
+    retry loop, so a temporary disconnect cannot terminate the Space.
     """
     dp = Dispatcher()
     dp.include_router(router)
+    offset = None
     backoff = 2
+    allowed_updates = dp.resolve_used_update_types()
+    webhook_checked = False
 
     while True:
         try:
-            webhook = await bot.get_webhook_info()
-            if webhook.url:
-                log.warning(
-                    "Verification bot had an old webhook configured; removing it "
-                    "without dropping pending updates"
-                )
-                await bot.delete_webhook(drop_pending_updates=False)
+            if not webhook_checked:
+                webhook = await bot.get_webhook_info()
+                if webhook.url:
+                    log.warning(
+                        "Verification bot had an old webhook configured; removing it "
+                        "without dropping pending updates"
+                    )
+                    await bot.delete_webhook(drop_pending_updates=False)
+                webhook_checked = True
 
-            log.info("Starting TAJ DONATOR verification bot polling")
-            await dp.start_polling(
-                bot,
-                allowed_updates=dp.resolve_used_update_types(),
-                handle_signals=False,
-                close_bot_session=False,
+            updates = await bot.get_updates(
+                offset=offset,
+                timeout=25,
+                request_timeout=35,
+                allowed_updates=allowed_updates,
             )
-            log.warning("Verification bot polling stopped; restarting")
             backoff = 2
+
+            for update in updates:
+                try:
+                    await dp.feed_update(bot, update)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    log.exception(
+                        "Verification update dispatch failed; update_id=%s",
+                        update.update_id,
+                    )
+                    # Do not advance the offset: Telegram can redeliver this update.
+                    await asyncio.sleep(1)
+                    break
+                else:
+                    offset = update.update_id + 1
 
         except TelegramConflictError:
             log.exception(
@@ -106,8 +127,7 @@ async def run_verification_bot(bot: Bot) -> None:
 
         except (TelegramNetworkError, TelegramServerError) as exc:
             log.warning(
-                "Verification bot Telegram connection failed: %s; "
-                "retrying in %ss",
+                "Verification bot Telegram connection failed: %s; retrying in %ss",
                 exc,
                 backoff,
             )
