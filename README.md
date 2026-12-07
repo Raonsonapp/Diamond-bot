@@ -10,6 +10,24 @@ pinned: false
 
 # TAJ DONATOR — website, API ва боти Telegram
 
+## Деплои худкор ба Hugging Face Space аз GitHub Actions
+
+Ин репозиторий бо GitHub Actions кодро месанҷад ва workflow-и
+`.github/workflows/deploy-huggingface.yml` онро баъди push ба `main`
+ба Space-и `Mahmadmurodov/ff-margedar-bot` мефиристад.
+
+Барои фаъол кардани deploy як маротиба дар GitHub:
+1. Settings → Secrets and variables → Actions → New repository secret.
+2. Ном: `HF_TOKEN`.
+3. Қимат: Hugging Face **Write** access token-и ҳисоби соҳиби Space.
+4. Workflow-ро аз Actions → Deploy TAJ DONATOR to Hugging Face → Run workflow иҷро кунед.
+
+**Hardware-и Space:** `CPU Basic — Free` интихоб кунед. Ин барнома Docker ва CPU истифода мебарад;
+`ZeroGPU` танҳо барои Gradio аст ва бо ин Docker Space мувофиқ нест.
+`CPU Basic`-и ройгон метавонад Space-ро ҳангоми бекорӣ хобонад.
+
+Токенро ба файл, код ё паём нанависед; танҳо GitHub Actions Secret истифода баред.
+
 Ин Hugging Face Space сомонаи TAJ DONATOR, API-и версияи 1 ва ду боти Telegram-ро дар як сервер иҷро мекунад. Сомона аз ҷузвдони `web/` хизматрасонӣ мешавад; API, баланс, фармоишҳо ва ботҳо аз як пойгоҳи додаҳо истифода мебаранд.
 
 ## Чӣ тавр воқеан кор мекунад (муҳим)
