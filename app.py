@@ -39,7 +39,7 @@ log = logging.getLogger("taj_donator.zerogpu")
 ROOT = Path(__file__).resolve().parent
 WEB_ROOT = ROOT / "web"
 INTERNAL_API_HOST = "127.0.0.1"
-INTERNAL_API_PORT = 7861
+INTERNAL_API_PORT = int(os.getenv("TAJ_INTERNAL_API_PORT", "8000"))
 HOP_BY_HOP = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade", "host",
