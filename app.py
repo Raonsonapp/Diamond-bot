@@ -14,6 +14,9 @@ from pathlib import Path
 os.environ["PUBLIC_URL"] = ""
 os.environ["PORT"] = os.getenv("PORT", "7860")
 
+# Import before application dependencies so ZeroGPU can initialize its runtime.
+import spaces
+
 from gradio import Server
 import httpx
 from aiohttp import web as aiohttp_web
@@ -170,6 +173,14 @@ async def _shutdown():
         await shop_bot.session.close()
         shop_bot = None
     await bot_main._release_single_instance_lock()
+
+
+# This service is CPU-only (website, database API and Telegram polling).
+# ZeroGPU nevertheless requires at least one decorated function at startup.
+# It is never called, so it does not reserve GPU time or consume quota.
+@spaces.GPU
+def _zerogpu_platform_check():
+    return None
 
 
 app = Server()
