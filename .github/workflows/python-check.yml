@@ -2,6 +2,7 @@ name: Python syntax check
 
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
 
@@ -15,5 +16,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m compileall -q bot main.py app.py
-      - name: Smoke-test the Hugging Face app imports
-        run: python -c "import app; assert callable(app.serve)"
+      - name: Smoke-test Gradio ZeroGPU server import
+        run: |
+          python - <<'PY'
+          from gradio import Server
+          import app
+          assert isinstance(app.app, Server)
+          assert callable(app.proxy_api)
+          print("Gradio Server and TAJ DONATOR API proxy import successfully.")
+          PY
