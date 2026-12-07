@@ -429,6 +429,7 @@ async def api_wallet_topups(request: web.Request) -> web.Response:
     user_id = await _authenticate(request)
     if user_id is None:
         return web.json_response({"error": "unauthorized"}, status=401)
+    from bot.services.payments import _build_alif_link, _build_dc_link
     async with get_session() as session:
         rows = await session.execute(
             select(WalletTopupRequest)
@@ -438,7 +439,15 @@ async def api_wallet_topups(request: web.Request) -> web.Response:
         items = [{
             "request_id": row.id,
             "amount_somoni": round(float(row.amount_somoni), 2),
+            "bank": row.bank or "dc",
             "status": row.status,
+            "proof_submitted": row.payment_reference == "web_proof_submitted",
+            "payment_url": (
+                _build_alif_link(float(row.amount_somoni))
+                if (row.bank or "dc") == "alif"
+                else _build_dc_link(row.id, float(row.amount_somoni))
+            ),
+            "receiving_card_number": config.receiving_card_number,
             "created_at": row.created_at.isoformat() if row.created_at else None,
         } for row in rows.scalars().all()]
     return web.json_response({"topups": items})
@@ -462,7 +471,7 @@ async def api_wallet_topup_create(request: web.Request) -> web.Response:
         user = await session.get(User, user_id)
         if user is None:
             return web.json_response({"error": "account_not_found"}, status=404)
-        row = WalletTopupRequest(user_id=user_id, amount_somoni=float(amount), status="pending")
+        row = WalletTopupRequest(user_id=user_id, amount_somoni=float(amount), bank=bank, status="pending")
         session.add(row)
         await session.commit()
         await session.refresh(row)
