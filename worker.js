@@ -4,12 +4,13 @@ export default {
     const incoming = new URL(request.url);
     const shouldProxy = incoming.pathname === "/health" || incoming.pathname === "/api" || incoming.pathname.startsWith("/api/");
     if (!shouldProxy) return env.ASSETS.fetch(request);
-    if (!env.BOT_API_ORIGIN) {
+    const apiOrigin = env.BOT_API_ORIGIN || "https://mahmadmurodov-ff-margedar-bot.hf.space";
+    if (!apiOrigin) {
       return Response.json({ error: "api_not_configured", message: "Cloudflare Worker variable BOT_API_ORIGIN is not set." }, { status: 503 });
     }
     let target;
     try {
-      const origin = new URL(env.BOT_API_ORIGIN);
+      const origin = new URL(apiOrigin);
       if (origin.protocol !== "https:") throw new Error("HTTPS required");
       target = new URL(origin.origin + incoming.pathname + incoming.search);
     } catch {
