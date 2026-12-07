@@ -1,21 +1,27 @@
-"""TAJ DONATOR Hugging Face Space: one process for website API and Telegram bots.
+"""TAJ DONATOR ZeroGPU-compatible Gradio Server.
 
-The storefront is served from /web, wallet/auth/order endpoints use the same
-SQLAlchemy database as the Telegram shop bot, and both Telegram bots poll from
-this single Space process. No Render service is involved.
+Gradio Server provides the Hugging Face Gradio SDK required by ZeroGPU.
+The existing aiohttp API and Telegram polling workers run in-process on a
+private loopback port; the public FastAPI/Gradio server serves the storefront
+and proxies same-origin API requests to that backend.
 """
 import asyncio
 import logging
 import os
 from pathlib import Path
 
+# Keep the shop bot in polling mode; the internal API is not a Telegram webhook.
 os.environ["PUBLIC_URL"] = ""
 os.environ["PORT"] = os.getenv("PORT", "7860")
 
-from aiohttp import web
+from gradio import Server
+import httpx
+from aiohttp import web as aiohttp_web
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from fastapi import Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 import main as bot_main
 from bot.config import config
@@ -23,77 +29,89 @@ from bot.services.wallet_api import register_wallet_api
 from bot.services.registration import run_verification_bot
 
 logging.basicConfig(level=logging.INFO)
-log = logging.getLogger("taj_donator.space")
-WEB_ROOT = Path(__file__).resolve().parent / "web"
+log = logging.getLogger("taj_donator.zerogpu")
+
+ROOT = Path(__file__).resolve().parent
+WEB_ROOT = ROOT / "web"
+INTERNAL_API_HOST = "127.0.0.1"
+INTERNAL_API_PORT = 7861
+HOP_BY_HOP = {
+    "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+    "te", "trailers", "transfer-encoding", "upgrade", "host",
+}
+
+shop_bot = None
+verification_bot = None
+shop_task = None
+verification_task = None
+backend_runner = None
+startup_complete = False
 
 
-async def _health(_request: web.Request) -> web.Response:
-    return web.json_response({"ok": True, "service": "TAJ DONATOR", "api": "v1"})
+async def _start_private_api():
+    global backend_runner
+    backend = aiohttp_web.Application(client_max_size=8 * 1024 * 1024)
+    register_wallet_api(backend, shop_bot)
+
+    async def health(_request):
+        return aiohttp_web.json_response({
+            "ok": True,
+            "service": "TAJ DONATOR",
+            "api": "v1",
+            "shop_bot": bool(shop_task and not shop_task.done()),
+            "verification_bot": bool(verification_task and not verification_task.done()),
+        })
+
+    backend.router.add_get("/health", health)
+    backend_runner = aiohttp_web.AppRunner(backend, access_log=log)
+    await backend_runner.setup()
+    site = aiohttp_web.TCPSite(
+        backend_runner, host=INTERNAL_API_HOST, port=INTERNAL_API_PORT
+    )
+    await site.start()
+    log.info("Private wallet API listening on %s:%s", INTERNAL_API_HOST, INTERNAL_API_PORT)
 
 
-async def _static_file(request: web.Request) -> web.StreamResponse:
-    raw = request.match_info.get("path", "")
-    candidate = (WEB_ROOT / raw).resolve()
-    try:
-        candidate.relative_to(WEB_ROOT.resolve())
-    except ValueError:
-        raise web.HTTPForbidden()
-    if not raw:
-        candidate = WEB_ROOT / "index.html"
-    if candidate.is_file():
-        return web.FileResponse(candidate)
-    # API typos must stay JSON/404 instead of returning storefront HTML.
-    if raw.startswith("api/"):
-        raise web.HTTPNotFound(text="API endpoint not found")
-    # Client-side navigation: unknown page paths return the storefront.
-    return web.FileResponse(WEB_ROOT / "index.html")
+async def _startup():
+    global shop_bot, verification_bot, shop_task, verification_task, startup_complete
 
-
-async def serve() -> None:
     required = {
         "BOT_TOKEN": config.bot_token,
         "VERIFICATION_BOT_TOKEN": config.verification_bot_token,
         "DATABASE_URL": config.database_url,
     }
-    missing = [name for name, value in required.items() if not value]
+    missing = [key for key, value in required.items() if not value]
     if missing:
-        raise RuntimeError(
-            "Missing Hugging Face Space secrets: " + ", ".join(missing)
-        )
+        raise RuntimeError("Missing Hugging Face Space secrets: " + ", ".join(missing))
     if not config.admin_user_ids and not config.admin_chat_id:
-        raise RuntimeError("Set ADMIN_USER_IDS or ADMIN_CHAT_ID in Hugging Face Space secrets")
+        raise RuntimeError("Set ADMIN_USER_IDS or ADMIN_CHAT_ID in Space secrets")
 
     await bot_main._acquire_single_instance_lock()
-    shop_bot = Bot(
-        token=config.bot_token,
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
-    )
-    verification_bot = None
-    verification_task = None
-    runner = None
     try:
+        shop_bot = Bot(
+            token=config.bot_token,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
+        verification_bot = Bot(
+            token=config.verification_bot_token,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
+
         await bot_main.init_db()
         await bot_main.initialize_custom_emoji_icons(shop_bot)
         dispatcher = bot_main.build_dispatcher()
         await bot_main._set_bot_commands(shop_bot)
 
-        verification_bot = Bot(
-            token=config.verification_bot_token,
-            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
-        )
         shop_identity, verification_identity = await asyncio.gather(
             shop_bot.get_me(), verification_bot.get_me()
         )
-        expected_username = config.verification_bot_username.lstrip("@").casefold()
-        actual_username = (verification_identity.username or "").casefold()
-        if expected_username and actual_username != expected_username:
+        expected = config.verification_bot_username.lstrip("@").casefold()
+        actual = (verification_identity.username or "").casefold()
+        if expected and actual != expected:
             raise RuntimeError(
-                "VERIFICATION_BOT_TOKEN does not belong to @" + expected_username
+                f"VERIFICATION_BOT_TOKEN belongs to @{actual}, expected @{expected}"
             )
-        log.info(
-            "Telegram bots validated: shop=@%s verification=@%s",
-            shop_identity.username, verification_identity.username,
-        )
+
         for channel_id, label in (
             (config.shop_channel_id, "news"),
             (config.review_channel_id, "reviews"),
@@ -101,41 +119,153 @@ async def serve() -> None:
             try:
                 member = await shop_bot.get_chat_member(channel_id, shop_identity.id)
                 if member.status not in ("administrator", "creator"):
-                    log.warning("Shop bot is not an admin in %s channel (%s)", label, channel_id)
+                    log.warning("Shop bot is not admin in %s channel (%s)", label, channel_id)
+                else:
+                    log.info("Shop bot channel permission verified: %s", label)
             except Exception:
                 log.exception("Could not verify shop bot permissions in %s channel", label)
-        verification_task = asyncio.create_task(run_verification_bot(verification_bot))
-        log.info("Website Telegram OTP bot started")
 
-        web_app = web.Application(client_max_size=8 * 1024 * 1024)
-        register_wallet_api(web_app, shop_bot)
-        web_app.router.add_get("/health", _health)
-        web_app.router.add_get("/", _static_file)
-        web_app.router.add_get("/{path:.*}", _static_file)
+        await _start_private_api()
+        verification_task = asyncio.create_task(
+            run_verification_bot(verification_bot), name="telegram-registration-bot"
+        )
+        shop_task = asyncio.create_task(
+            bot_main.run_polling(shop_bot, dispatcher), name="telegram-shop-bot"
+        )
+        startup_complete = True
+        log.info(
+            "TAJ DONATOR ready: website, wallet API, shop bot @%s, verification bot @%s",
+            shop_identity.username, verification_identity.username,
+        )
+    except Exception:
+        await _shutdown()
+        raise
 
-        runner = web.AppRunner(web_app, access_log=log)
-        await runner.setup()
-        site = web.TCPSite(runner, host="0.0.0.0", port=config.port)
-        await site.start()
-        log.info("TAJ DONATOR website + /api/v1 listening on 0.0.0.0:%s", config.port)
 
-        # Keep Telegram shop polling and the public HTTP API alive in this same
-        # event loop and same Hugging Face Space container.
-        await bot_main.run_polling(shop_bot, dispatcher)
-    finally:
-        if runner is not None:
-            await runner.cleanup()
-        if verification_task is not None:
-            verification_task.cancel()
+async def _shutdown():
+    global shop_bot, verification_bot, shop_task, verification_task
+    global backend_runner, startup_complete
+
+    startup_complete = False
+    for task in (shop_task, verification_task):
+        if task is not None and not task.done():
+            task.cancel()
+    for task in (shop_task, verification_task):
+        if task is not None:
             try:
-                await verification_task
+                await task
             except asyncio.CancelledError:
                 pass
-        if verification_bot is not None:
-            await verification_bot.session.close()
+            except Exception:
+                log.exception("Background Telegram task stopped with an error")
+    shop_task = verification_task = None
+
+    if backend_runner is not None:
+        await backend_runner.cleanup()
+        backend_runner = None
+    if verification_bot is not None:
+        await verification_bot.session.close()
+        verification_bot = None
+    if shop_bot is not None:
         await shop_bot.session.close()
-        await bot_main._release_single_instance_lock()
+        shop_bot = None
+    await bot_main._release_single_instance_lock()
+
+
+app = Server()
+
+
+@app.on_event("startup")
+async def on_startup():
+    await _startup()
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    await _shutdown()
+
+
+@app.get("/health")
+async def public_health():
+    if not startup_complete:
+        return JSONResponse({"ok": False, "service": "TAJ DONATOR", "state": "starting"}, status_code=503)
+    if not shop_task or shop_task.done() or not verification_task or verification_task.done():
+        return JSONResponse(
+            {"ok": False, "service": "TAJ DONATOR", "state": "telegram_worker_stopped"},
+            status_code=503,
+        )
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            upstream = await client.get(f"http://{INTERNAL_API_HOST}:{INTERNAL_API_PORT}/health")
+        return Response(
+            content=upstream.content,
+            status_code=upstream.status_code,
+            media_type="application/json",
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception:
+        log.exception("Private health endpoint unavailable")
+        return JSONResponse({"ok": False, "service": "TAJ DONATOR", "state": "degraded"}, status_code=503)
+
+
+@app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"])
+async def proxy_api(path: str, request: Request):
+    target = f"http://{INTERNAL_API_HOST}:{INTERNAL_API_PORT}/api/{path}"
+    if request.url.query:
+        target += "?" + request.url.query
+    headers = {
+        key: value for key, value in request.headers.items()
+        if key.lower() not in HOP_BY_HOP and key.lower() != "content-length"
+    }
+    body = await request.body()
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=8.0), follow_redirects=False) as client:
+            upstream = await client.request(
+                request.method, target, headers=headers,
+                content=body if request.method not in {"GET", "HEAD"} else None,
+            )
+        response_headers = {
+            key: value for key, value in upstream.headers.items()
+            if key.lower() not in HOP_BY_HOP
+            and key.lower() not in {"content-length", "content-encoding"}
+        }
+        response_headers["Cache-Control"] = "no-store"
+        return Response(
+            content=upstream.content,
+            status_code=upstream.status_code,
+            headers=response_headers,
+        )
+    except httpx.HTTPError:
+        log.exception("API proxy failed for /api/%s", path)
+        return JSONResponse(
+            {"error": "api_upstream_unavailable", "message": "Хизматрасонии API ҳоло дастнорас аст."},
+            status_code=502,
+        )
+
+
+@app.api_route("/api", methods=["GET", "POST", "OPTIONS"])
+async def api_root():
+    return JSONResponse({"error": "not_found"}, status_code=404)
+
+
+@app.get("/")
+async def homepage():
+    return FileResponse(WEB_ROOT / "index.html")
+
+
+@app.get("/{path:path}")
+async def static_or_spa(path: str):
+    if path.startswith(("api/", "health")):
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    candidate = (WEB_ROOT / path).resolve()
+    try:
+        candidate.relative_to(WEB_ROOT.resolve())
+    except ValueError:
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    if candidate.is_file():
+        return FileResponse(candidate)
+    return FileResponse(WEB_ROOT / "index.html")
 
 
 if __name__ == "__main__":
-    asyncio.run(serve())
+    app.launch(server_name="0.0.0.0", server_port=7860, show_error=True)
