@@ -65,6 +65,15 @@ _COLUMN_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         ("fzr_offer_id", "VARCHAR(64)"),
         ("telegram_kind", "VARCHAR(16)"),
     ],
+    "bot_wallet_topup_requests": [
+        ("user_id", "BIGINT"),
+        ("amount_somoni", "FLOAT"),
+        ("bank", "VARCHAR(16) DEFAULT 'dc'"),
+        ("status", "VARCHAR(16) DEFAULT 'pending'"),
+        ("payment_reference", "VARCHAR(128)"),
+        ("created_at", "DATETIME"),
+        ("approved_at", "DATETIME"),
+    ],
     "bot_orders": [
         ("user_id", "BIGINT"),
         ("product_id", "INTEGER"),
