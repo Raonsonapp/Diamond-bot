@@ -160,8 +160,9 @@ async def _startup():
             shop_identity.username, verification_identity.username,
         )
     except Exception:
+        failed_stage = startup_stage
         startup_stage = "failed"
-        log.exception("TAJ DONATOR startup failed at stage %s", startup_stage)
+        log.exception("TAJ DONATOR startup failed at stage %s", failed_stage)
         await _shutdown()
         raise
 
