@@ -6,7 +6,6 @@ this single Space process. No Render service is involved.
 """
 import asyncio
 import logging
-import mimetypes
 import os
 from pathlib import Path
 
