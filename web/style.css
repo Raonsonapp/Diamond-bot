@@ -34,3 +34,7 @@ body{background:radial-gradient(ellipse at 82% -8%,#513016 0,transparent 42%),ra
 .buy-icon,.green-button{background:linear-gradient(135deg,#ffd27d,#e3a444);color:#2b1b0d}
 .promo{border-color:#91662f;background:linear-gradient(115deg,#3c2816,#21170f)}
 .login-box{background:linear-gradient(145deg,#241a12,#1a130d)}
+
+.brand-no-logo:before{content:"TJ";width:41px;height:41px;flex:0 0 41px;display:grid;place-items:center;border:1px solid #b88a4b;border-radius:14px;background:linear-gradient(145deg,#513719,#1c130b);color:#ffdc9a;font:800 16px Unbounded,sans-serif;box-shadow:0 0 0 1px #5b3b1c}
+.login-no-logo:before{content:"TJ";width:70px;height:70px;margin:0 auto 12px;display:grid;place-items:center;border:1px solid #b88a4b;border-radius:20px;background:linear-gradient(145deg,#513719,#1c130b);color:#ffdc9a;font:800 25px Unbounded,sans-serif}
+.guest-link{display:block;margin:16px auto 0;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--green);font-size:11px;font-weight:800}
