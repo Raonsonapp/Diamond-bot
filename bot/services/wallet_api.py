@@ -177,6 +177,100 @@ async def api_admin_product_update(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+def _email_password_hash(password: str, salt: bytes | None = None) -> str:
+    import secrets
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=64)
+    return "scrypt$" + base64.urlsafe_b64encode(salt).decode().rstrip("=") + "$" + base64.urlsafe_b64encode(digest).decode().rstrip("=")
+
+
+def _email_password_matches(password: str, encoded: str | None) -> bool:
+    if not encoded:
+        return False
+    try:
+        scheme, salt_text, digest_text = encoded.split("$", 2)
+        if scheme != "scrypt":
+            return False
+        salt = base64.urlsafe_b64decode(salt_text + "=" * (-len(salt_text) % 4))
+        expected = base64.urlsafe_b64decode(digest_text + "=" * (-len(digest_text) % 4))
+        actual = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=64)
+        return hmac.compare_digest(actual, expected)
+    except Exception:
+        return False
+
+
+def _email_session_response(user: User) -> web.Response:
+    response = web.json_response({
+        "ok": True,
+        "user": {"id": user.id, "email": user.email, "name": user.full_name}
+    })
+    response.set_cookie(
+        "td_session",
+        _make_web_session(user.id, user.username, user.full_name),
+        httponly=True, secure=True, samesite="Lax", max_age=1209600, path="/"
+    )
+    return response
+
+
+async def api_email_register(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+        name = str(body.get("name", "")).strip()
+        email = str(body.get("email", "")).strip().casefold()
+        password = str(body.get("password", ""))
+        if (not name or len(name) > 128 or len(email) > 254 or
+                "@" not in email or email.startswith("@") or email.endswith("@") or
+                len(password) < 8 or len(password) > 128):
+            return web.json_response({"error": "invalid_registration_data"}, status=400)
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+
+    async with get_session() as session:
+        existing = await session.execute(select(User).where(User.email == email))
+        if existing.scalar_one_or_none() is not None:
+            return web.json_response({"error": "email_already_registered"}, status=409)
+        # The same users table and wallet/order relations are used by Telegram OTP accounts.
+        import secrets
+        for _ in range(5):
+            user_id = secrets.randbelow(8_000_000_000_000_000_000) + 1_000_000_000_000_000_000
+            if await session.get(User, user_id) is None:
+                break
+        else:
+            return web.json_response({"error": "account_id_unavailable"}, status=503)
+        user = User(
+            id=user_id,
+            username=None,
+            full_name=name,
+            email=email,
+            password_hash=_email_password_hash(password),
+        )
+        session.add(user)
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            return web.json_response({"error": "email_already_registered"}, status=409)
+    return _email_session_response(user)
+
+
+async def api_email_login(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+        email = str(body.get("email", "")).strip().casefold()
+        password = str(body.get("password", ""))
+        if not email or len(email) > 254 or not password or len(password) > 128:
+            return web.json_response({"error": "invalid_credentials"}, status=400)
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+
+    async with get_session() as session:
+        result = await session.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+        if user is None or not _email_password_matches(password, user.password_hash):
+            return web.json_response({"error": "invalid_credentials"}, status=401)
+        return _email_session_response(user)
+
+
 async def api_registration_start(request: web.Request) -> web.Response:
     """Create a short-lived challenge. The separate Telegram bot delivers the OTP."""
     import secrets
@@ -627,6 +721,8 @@ def register_wallet_api(app: web.Application, bot) -> None:
     app.router.add_post("/api/v1/admin/logout", api_admin_logout)
     app.router.add_get("/api/v1/admin/overview", api_admin_overview)
     app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)
+    app.router.add_post("/api/v1/auth/email/register", api_email_register)
+    app.router.add_post("/api/v1/auth/email/login", api_email_login)
     app.router.add_post("/api/v1/auth/registration/start", api_registration_start)
     app.router.add_post("/api/v1/auth/registration/verify", api_registration_verify)
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
