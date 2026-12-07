@@ -2,7 +2,7 @@
 title: TAJ DONATOR
 emoji: 💎
 colorFrom: yellow
-colorTo: orange
+colorTo: purple
 sdk: gradio
 sdk_version: 6.33.0
 app_file: app.py
