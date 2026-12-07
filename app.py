@@ -50,8 +50,18 @@ async def _static_file(request: web.Request) -> web.StreamResponse:
 
 
 async def serve() -> None:
-    if not config.bot_token:
-        raise RuntimeError("BOT_TOKEN is not configured in Hugging Face Space secrets")
+    required = {
+        "BOT_TOKEN": config.bot_token,
+        "VERIFICATION_BOT_TOKEN": config.verification_bot_token,
+        "DATABASE_URL": config.database_url,
+    }
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        raise RuntimeError(
+            "Missing Hugging Face Space secrets: " + ", ".join(missing)
+        )
+    if not config.admin_user_ids and not config.admin_chat_id:
+        raise RuntimeError("Set ADMIN_USER_IDS or ADMIN_CHAT_ID in Hugging Face Space secrets")
 
     await bot_main._acquire_single_instance_lock()
     shop_bot = Bot(
@@ -67,15 +77,35 @@ async def serve() -> None:
         dispatcher = bot_main.build_dispatcher()
         await bot_main._set_bot_commands(shop_bot)
 
-        if config.verification_bot_token:
-            verification_bot = Bot(
-                token=config.verification_bot_token,
-                default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        verification_bot = Bot(
+            token=config.verification_bot_token,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
+        shop_identity, verification_identity = await asyncio.gather(
+            shop_bot.get_me(), verification_bot.get_me()
+        )
+        expected_username = config.verification_bot_username.lstrip("@").casefold()
+        actual_username = (verification_identity.username or "").casefold()
+        if expected_username and actual_username != expected_username:
+            raise RuntimeError(
+                "VERIFICATION_BOT_TOKEN does not belong to @" + expected_username
             )
-            verification_task = asyncio.create_task(run_verification_bot(verification_bot))
-            log.info("Website Telegram OTP bot started")
-        else:
-            log.warning("VERIFICATION_BOT_TOKEN is missing; website registration OTP is disabled")
+        log.info(
+            "Telegram bots validated: shop=@%s verification=@%s",
+            shop_identity.username, verification_identity.username,
+        )
+        for channel_id, label in (
+            (config.shop_channel_id, "news"),
+            (config.review_channel_id, "reviews"),
+        ):
+            try:
+                member = await shop_bot.get_chat_member(channel_id, shop_identity.id)
+                if member.status not in ("administrator", "creator"):
+                    log.warning("Shop bot is not an admin in %s channel (%s)", label, channel_id)
+            except Exception:
+                log.exception("Could not verify shop bot permissions in %s channel", label)
+        verification_task = asyncio.create_task(run_verification_bot(verification_bot))
+        log.info("Website Telegram OTP bot started")
 
         web_app = web.Application(client_max_size=8 * 1024 * 1024)
         register_wallet_api(web_app, shop_bot)
