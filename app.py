@@ -14,7 +14,7 @@ from pathlib import Path
 os.environ["PUBLIC_URL"] = ""
 os.environ["PORT"] = os.getenv("PORT", "7860")
 
-import gradio as gr
+from gradio import Server
 import httpx
 from aiohttp import web as aiohttp_web
 from aiogram import Bot
@@ -172,7 +172,7 @@ async def _shutdown():
     await bot_main._release_single_instance_lock()
 
 
-app = gr.Server()
+app = Server()
 
 
 @app.on_event("startup")
