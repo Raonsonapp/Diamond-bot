@@ -39,7 +39,16 @@ log = logging.getLogger("taj_donator.zerogpu")
 ROOT = Path(__file__).resolve().parent
 WEB_ROOT = ROOT / "web"
 INTERNAL_API_HOST = "127.0.0.1"
-INTERNAL_API_PORT = int(os.getenv("TAJ_INTERNAL_API_PORT", "8000"))
+# Gradio reserves 7860 for the public server and 7861 for its internal
+# process/API channel. Never bind the private wallet API to either port.
+_requested_internal_port = int(os.getenv("TAJ_INTERNAL_API_PORT", "7862"))
+if _requested_internal_port in {7860, 7861}:
+    log.warning(
+        "TAJ_INTERNAL_API_PORT=%s is reserved by Gradio; using 7862 instead",
+        _requested_internal_port,
+    )
+    _requested_internal_port = 7862
+INTERNAL_API_PORT = _requested_internal_port
 HOP_BY_HOP = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade", "host",
