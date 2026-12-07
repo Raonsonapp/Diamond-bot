@@ -2,7 +2,7 @@
 
 The public storefront can be served by the Cloudflare Worker from `web/`.
 The Worker proxies same-origin `/api/v1/*` requests to the Hugging Face Space
-`https://mahmadmurodov-ff-margedar-bot.hf.space`. The same Hugging Face
+`https://mahmadmurodov-tajikshop.hf.space`. The same Hugging Face
 container serves the website directly at its root URL as well.
 
 The Hugging Face Space runs the Python API, Telegram shop bot and verification
@@ -11,7 +11,7 @@ ledger, order fulfillment and supplier delivery share the same database.
 
 ## Deployment
 
-- Hugging Face Space: `Mahmadmurodov/ff-margedar-bot`
+- Hugging Face Space: `Shared Hugging Face Space: mahmadmurodov-tajikshop`
 - Space SDK: Docker, app port `7860`
 - GitHub Actions workflow: `.github/workflows/deploy-hf.yml`
 - Required GitHub Actions secret: `HF_TOKEN`
