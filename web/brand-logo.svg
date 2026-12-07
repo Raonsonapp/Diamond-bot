@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+<title id="title">TAJ DONATOR</title>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe4a6"/><stop offset=".52" stop-color="#d8a24d"/><stop offset="1" stop-color="#8b5a25"/></linearGradient>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#382414"/><stop offset="1" stop-color="#100b07"/></linearGradient>
+</defs>
+<rect x="5" y="5" width="118" height="118" rx="31" fill="url(#bg)" stroke="url(#gold)" stroke-width="3"/>
+<path d="M29 34h70M64 34v61" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+<path d="M39 48h50" stroke="#ffe4a6" stroke-width="2" opacity=".65"/>
+<text x="64" y="88" fill="#ffe2a1" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" letter-spacing="-2">TJ</text>
+<path d="M31 104h66" stroke="url(#gold)" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>
