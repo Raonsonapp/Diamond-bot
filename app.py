@@ -275,6 +275,15 @@ def _stop_background_services():
 
 atexit.register(_stop_background_services)
 
+
+# Hugging Face's Gradio SDK imports app.py and then launches the exported
+# Server object; it does not guarantee that this module is executed as
+# __main__. Start the Telegram workers during Space module initialization.
+# Keep ordinary CI/local imports side-effect free.
+if os.getenv("SPACE_ID"):
+    log.info("Hugging Face Space detected; initializing background services on import")
+    _start_background_services()
+
 app = Server()
 
 
