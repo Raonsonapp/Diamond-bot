@@ -1,4 +1,5 @@
 """Telegram OTP delivery bot for TAJ DONATOR website registration."""
+import asyncio
 import hashlib
 import logging
 import secrets
@@ -8,6 +9,12 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import CommandStart
 from aiogram.filters.command import CommandObject
 from aiogram.types import Message
+from aiogram.exceptions import (
+    TelegramConflictError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+    TelegramServerError,
+)
 
 from bot.db.models import RegistrationChallenge
 from bot.db.session import get_session
@@ -55,10 +62,54 @@ async def start_registration(message: Message, command: CommandObject) -> None:
 
 
 async def run_verification_bot(bot: Bot) -> None:
+    """Run the OTP bot with recovery from transient Telegram disconnects.
+
+    aiogram's start_polling() calls get_me() before entering its polling loop.
+    A short Hugging Face outbound-network interruption at that exact point
+    otherwise escapes the dispatcher and terminates the whole Space.
+    """
     dp = Dispatcher()
     dp.include_router(router)
-    webhook = await bot.get_webhook_info()
-    if webhook.url:
-        await bot.delete_webhook(drop_pending_updates=False)
-    log.info("Starting TAJ DONATOR verification bot polling")
-    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=False, close_bot_session=False)
+    backoff = 2
+
+    while True:
+        try:
+            webhook = await bot.get_webhook_info()
+            if webhook.url:
+                log.warning(
+                    "Verification bot had an old webhook configured; removing it "
+                    "without dropping pending updates"
+                )
+                await bot.delete_webhook(drop_pending_updates=False)
+
+            log.info("Starting TAJ DONATOR verification bot polling")
+            await dp.start_polling(
+                bot,
+                allowed_updates=dp.resolve_used_update_types(),
+                handle_signals=False,
+                close_bot_session=False,
+            )
+            log.warning("Verification bot polling stopped; restarting")
+            backoff = 2
+
+        except TelegramConflictError:
+            log.exception(
+                "Verification bot stopped: Telegram 409 conflict. "
+                "Another active server is using VERIFICATION_BOT_TOKEN."
+            )
+            raise
+
+        except TelegramRetryAfter as exc:
+            delay = max(1, int(exc.retry_after))
+            log.warning("Verification bot rate limited; retrying in %ss", delay)
+            await asyncio.sleep(delay)
+
+        except (TelegramNetworkError, TelegramServerError) as exc:
+            log.warning(
+                "Verification bot Telegram connection failed: %s; "
+                "retrying in %ss",
+                exc,
+                backoff,
+            )
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, 60)
