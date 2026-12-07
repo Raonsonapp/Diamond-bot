@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bot.db.models import (
     ApiOrderRequest, CustomerApiKey, Order, OrderStatus, Product, ProductCategory,
-    User, WalletTransaction,
+    RegistrationChallenge, User, WalletTransaction,
 )
 from bot.db.session import get_session
 from bot.formatting import format_price
@@ -173,6 +173,61 @@ async def api_admin_product_update(request: web.Request) -> web.Response:
         product.is_active = active
         await session.commit()
     return web.json_response({"ok": True})
+
+
+async def api_registration_start(request: web.Request) -> web.Response:
+    """Create a short-lived challenge. The separate Telegram bot delivers the OTP."""
+    import secrets
+    if not os.getenv("VERIFICATION_BOT_TOKEN"):
+        return web.json_response({"error": "registration_bot_not_configured"}, status=503)
+    nonce = secrets.token_urlsafe(24)
+    challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
+    now = int(time.time())
+    async with get_session() as session:
+        session.add(RegistrationChallenge(
+            challenge_hash=challenge_hash, expires_at=now + 600
+        ))
+        await session.commit()
+    from bot.config import config
+    deep_link = f"https://t.me/{config.verification_bot_username}?start=reg_{nonce}"
+    return web.json_response({"challenge": nonce, "verification_url": deep_link, "expires_in": 600})
+
+
+async def api_registration_verify(request: web.Request) -> web.Response:
+    """Verify the one-time code and establish the same signed website session."""
+    body = await request.json()
+    nonce = str(body.get("challenge", "")).strip()
+    code = str(body.get("code", "")).strip()
+    if not nonce or len(nonce) > 128 or not (len(code) == 6 and code.isdigit()):
+        return web.json_response({"error": "invalid_code"}, status=400)
+    challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
+    now = int(time.time())
+    async with get_session() as session:
+        challenge = await session.get(RegistrationChallenge, challenge_hash)
+        if challenge is None or challenge.consumed_at is not None or challenge.expires_at < now:
+            return web.json_response({"error": "challenge_expired"}, status=410)
+        if challenge.attempts >= 5 or not challenge.otp_hash or not challenge.telegram_user_id:
+            return web.json_response({"error": "code_not_ready_or_locked"}, status=429)
+        expected = hashlib.sha256((challenge_hash + ":" + code).encode()).hexdigest()
+        if not hmac.compare_digest(expected, challenge.otp_hash):
+            challenge.attempts += 1
+            await session.commit()
+            return web.json_response({"error": "invalid_code"}, status=401)
+        user_id = int(challenge.telegram_user_id)
+        username = challenge.username
+        full_name = challenge.full_name or username or str(user_id)
+        user = await session.get(User, user_id)
+        if user is None:
+            user = User(id=user_id, username=username, full_name=full_name)
+            session.add(user)
+        else:
+            user.username = username or user.username
+            user.full_name = full_name or user.full_name
+        challenge.consumed_at = now
+        await session.commit()
+    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name}})
+    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="Lax", max_age=1209600, path="/")
+    return response
 
 
 async def api_telegram_login(request: web.Request) -> web.Response:
@@ -414,6 +469,8 @@ def register_wallet_api(app: web.Application, bot) -> None:
     app.router.add_post("/api/v1/admin/logout", api_admin_logout)
     app.router.add_get("/api/v1/admin/overview", api_admin_overview)
     app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)
+    app.router.add_post("/api/v1/auth/registration/start", api_registration_start)
+    app.router.add_post("/api/v1/auth/registration/verify", api_registration_verify)
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
