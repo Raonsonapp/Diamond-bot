@@ -8,7 +8,7 @@ in config). Never lets a channel/permission problem break the actual
 order flow — failures here are swallowed.
 """
 
-from datetime import datetime
+import html
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
@@ -39,14 +39,14 @@ async def post_review_announcement(
     )
     review_number = review_number_result.scalar_one()
 
-    lines = [f"🏅 ОТЗИВИ МУШТАРӢ #{review_number}", "", f"👤 Муштарӣ: {display_name}"]
+    lines = [f"🏅 ОТЗИВИ МУШТАРӢ #{review_number}", "", f"👤 Муштарӣ: {html.escape(display_name)}"]
 
     if review_text:
-        lines += ["", "💬 Назари муштарӣ:", f"«{review_text}»"]
+        lines += ["", "💬 Назари муштарӣ:", f"«{html.escape(review_text)}»"]
 
     lines += [
         "",
-        f"🎁 Маҳсулот: {product.display_name}",
+        f"🎁 Маҳсулот: {html.escape(product.display_name)}",
         f"🆔 ID фармоиш: #{order.id}",
         "",
         f"🔥 Ин муштарӣ аллакай {purchase_count}-умин хариди худро анҷом дод. "
