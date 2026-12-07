@@ -49,6 +49,7 @@ shop_task = None
 verification_task = None
 backend_runner = None
 startup_complete = False
+startup_stage = "starting"
 
 
 async def _start_private_api():
@@ -76,8 +77,10 @@ async def _start_private_api():
 
 
 async def _startup():
-    global shop_bot, verification_bot, shop_task, verification_task, startup_complete
+    global shop_bot, verification_bot, shop_task, verification_task, startup_complete, startup_stage
 
+    startup_stage = "checking_secrets"
+    log.info("Startup stage: checking required secrets")
     required = {
         "BOT_TOKEN": config.bot_token,
         "VERIFICATION_BOT_TOKEN": config.verification_bot_token,
@@ -89,8 +92,12 @@ async def _startup():
     if not config.admin_user_ids and not config.admin_chat_id:
         raise RuntimeError("Set ADMIN_USER_IDS or ADMIN_CHAT_ID in Space secrets")
 
-    await bot_main._acquire_single_instance_lock()
+    startup_stage = "acquiring_instance_lock"
+    log.info("Startup stage: acquiring single-instance lock")
+    await asyncio.wait_for(bot_main._acquire_single_instance_lock(), timeout=190)
     try:
+        startup_stage = "connecting_telegram"
+        log.info("Startup stage: creating Telegram clients")
         shop_bot = Bot(
             token=config.bot_token,
             default=DefaultBotProperties(parse_mode=ParseMode.HTML),
@@ -100,14 +107,21 @@ async def _startup():
             default=DefaultBotProperties(parse_mode=ParseMode.HTML),
         )
 
-        await bot_main.init_db()
-        await bot_main.initialize_custom_emoji_icons(shop_bot)
-        dispatcher = bot_main.build_dispatcher()
-        await bot_main._set_bot_commands(shop_bot)
+        startup_stage = "database_initialization"
+        log.info("Startup stage: initializing database (60s limit)")
+        await asyncio.wait_for(bot_main.init_db(), timeout=60)
 
-        shop_identity, verification_identity = await asyncio.gather(
+        startup_stage = "telegram_configuration"
+        log.info("Startup stage: initializing bot icons and commands")
+        await asyncio.wait_for(bot_main.initialize_custom_emoji_icons(shop_bot), timeout=30)
+        dispatcher = bot_main.build_dispatcher()
+        await asyncio.wait_for(bot_main._set_bot_commands(shop_bot), timeout=30)
+
+        startup_stage = "telegram_identity_check"
+        log.info("Startup stage: checking Telegram bot identities")
+        shop_identity, verification_identity = await asyncio.wait_for(asyncio.gather(
             shop_bot.get_me(), verification_bot.get_me()
-        )
+        ), timeout=30)
         expected = config.verification_bot_username.lstrip("@").casefold()
         actual = (verification_identity.username or "").casefold()
         if expected and actual != expected:
@@ -128,7 +142,11 @@ async def _startup():
             except Exception:
                 log.exception("Could not verify shop bot permissions in %s channel", label)
 
+        startup_stage = "starting_private_api"
+        log.info("Startup stage: starting private website API")
         await _start_private_api()
+        startup_stage = "starting_telegram_workers"
+        log.info("Startup stage: starting Telegram polling workers")
         verification_task = asyncio.create_task(
             run_verification_bot(verification_bot), name="telegram-registration-bot"
         )
@@ -136,11 +154,14 @@ async def _startup():
             bot_main.run_polling(shop_bot, dispatcher), name="telegram-shop-bot"
         )
         startup_complete = True
+        startup_stage = "ready"
         log.info(
             "TAJ DONATOR ready: website, wallet API, shop bot @%s, verification bot @%s",
             shop_identity.username, verification_identity.username,
         )
     except Exception:
+        startup_stage = "failed"
+        log.exception("TAJ DONATOR startup failed at stage %s", startup_stage)
         await _shutdown()
         raise
 
@@ -199,7 +220,7 @@ async def on_shutdown():
 @app.get("/health")
 async def public_health():
     if not startup_complete:
-        return JSONResponse({"ok": False, "service": "TAJ DONATOR", "state": "starting"}, status_code=503)
+        return JSONResponse({"ok": False, "service": "TAJ DONATOR", "state": startup_stage}, status_code=503)
     if not shop_task or shop_task.done() or not verification_task or verification_task.done():
         return JSONResponse(
             {"ok": False, "service": "TAJ DONATOR", "state": "telegram_worker_stopped"},
