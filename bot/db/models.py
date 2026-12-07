@@ -304,6 +304,7 @@ class WalletTopupRequest(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("bot_users.id"), index=True)
     amount_somoni: Mapped[float] = mapped_column(Float)
+    bank: Mapped[str] = mapped_column(String(16), default="dc")
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     payment_reference: Mapped[str | None] = mapped_column(String(128), nullable=True, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
