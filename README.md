@@ -3,10 +3,8 @@ title: TAJ DONATOR BOT
 emoji: 💎
 colorFrom: blue
 colorTo: green
-sdk: gradio
-sdk_version: 6.0.0
-python_version: 3.12.12
-app_file: app.py
+sdk: docker
+app_port: 7860
 pinned: false
 ---
 
