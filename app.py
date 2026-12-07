@@ -43,7 +43,10 @@ async def _static_file(request: web.Request) -> web.StreamResponse:
         candidate = WEB_ROOT / "index.html"
     if candidate.is_file():
         return web.FileResponse(candidate)
-    # Client-side navigation: unknown non-API paths return the storefront.
+    # API typos must stay JSON/404 instead of returning storefront HTML.
+    if raw.startswith("api/"):
+        raise web.HTTPNotFound(text="API endpoint not found")
+    # Client-side navigation: unknown page paths return the storefront.
     return web.FileResponse(WEB_ROOT / "index.html")
 
 
