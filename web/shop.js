@@ -87,7 +87,8 @@ $(".brand").onclick=e=>{e.preventDefault();go("home")};$("#cart-open").onclick=c
 $("#theme-toggle").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";setTheme()};
 $("#lang-toggle").onclick=()=>{state.lang=state.lang==="tg"?"ru":state.lang==="ru"?"en":"tg";render()};
 modalRoot.addEventListener("click",e=>{if(e.target.closest(".modal-close"))closeModal()});
-document.addEventListener("click",async e=>{if(e.target.id==="logout"){try{await api("/auth/logout",{method:"POST",body:"{}"})}catch{}state.user=null;state.orders=[];go("profile")}if(e.target.id==="language-select"){state.lang=e.target.value;render()}if(e.target.id==="theme-select"){state.theme=e.target.value;setTheme()}});
+document.querySelector(".topbar").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b&&!e.target.closest(".brand"))go(b.dataset.page)});
+document.addEventListener("click",async e=>{if(e.target.closest("#logout")){try{await api("/auth/logout",{method:"POST",body:"{}"})}catch{}state.user=null;state.orders=[];go("profile")}if(e.target.id==="language-select"){state.lang=e.target.value;render()}if(e.target.id==="theme-select"){state.theme=e.target.value;setTheme()}});
 document.addEventListener("change",e=>{if(e.target.id==="language-select"){state.lang=e.target.value;render()}if(e.target.id==="theme-select"){state.theme=e.target.value;setTheme()}});
 (async()=>{setTheme();try{await refresh()}catch(e){app.innerHTML='<div class="page">'+pageHead("TAJ DONATOR",t("serverError"))+'<section class="panel empty">'+icon("shield",32)+'<p>'+t("serverError")+'</p><button class="green-button" id="retry">↻</button></section></div>'}render();$("#retry")?.addEventListener("click",()=>location.reload())})();
 })();
