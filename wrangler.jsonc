@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-03",
   "vars": {
-    "BOT_API_ORIGIN": "https://mahmadmurodov-ff-margedar-bot.hf.space"
+    "BOT_API_ORIGIN": "https://mahmadmurodov-tajikshop.hf.space"
   },
   "assets": {
     "directory": "./web",
