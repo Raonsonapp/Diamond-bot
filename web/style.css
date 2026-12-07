@@ -54,3 +54,10 @@ body{background:radial-gradient(ellipse at 82% -8%,#513016 0,transparent 42%),ra
 .bottom-nav .cart-nav{border-color:#88602f}
 .chat-fab i{background:#3a2817;border-color:#f4b94f}
 .brand small i{background:var(--green);box-shadow:0 0 9px var(--green)}
+
+.guest-state{display:grid;gap:14px;justify-items:start}
+.guest-state .profile-top{width:100%}
+.balance-screen{display:grid;gap:14px}
+.api-warning{border-color:#b77a2d;background:linear-gradient(135deg,#382719,#1b140f)}
+.api-warning p{overflow-wrap:anywhere}
+.guest-link{margin-top:16px}
