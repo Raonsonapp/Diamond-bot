@@ -7,6 +7,7 @@ import os
 import hmac
 import time
 import base64
+import html
 from datetime import datetime, timezone
 
 from aiohttp import web
@@ -531,7 +532,7 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
     caption = (
         f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>\n"
         f"💰 Маблағ: {amount:.2f} сомонӣ\n"
-        f"👤 Корбар: {display_name} (@{username})\n"
+        f"👤 Корбар: {html.escape(display_name)} (@{html.escape(username)})\n"
         f"🆔 User ID: <code>{user_id}</code>\n"
         "🌐 Манбаъ: сомонаи TAJ DONATOR\n\n"
         "❗️ Пеш аз тасдиқ, ворид шудани маблағро дар ҳисоби бонкӣ мустақилона санҷед."
