@@ -7,6 +7,7 @@ and proxies same-origin API requests to that backend.
 """
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
@@ -205,17 +206,23 @@ def _zerogpu_platform_check():
     return None
 
 
-app = Server()
+@asynccontextmanager
+async def lifespan(_app):
+    """Run the website API and both Telegram workers in the actual ASGI lifespan.
+
+    Gradio Server owns the ASGI lifecycle; registering deprecated FastAPI
+    on_event handlers here can leave the custom service in its initial
+    'starting' state under the Gradio launcher. A lifespan passed to Server
+    is the supported startup/shutdown mechanism.
+    """
+    try:
+        await _startup()
+        yield
+    finally:
+        await _shutdown()
 
 
-@app.on_event("startup")
-async def on_startup():
-    await _startup()
-
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    await _shutdown()
+app = Server(lifespan=lifespan)
 
 
 @app.get("/health")
