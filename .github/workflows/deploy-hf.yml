@@ -36,7 +36,7 @@ jobs:
         run: |
           grep -q '^sdk: gradio$' README.md
           grep -q '^app_file: app.py$' README.md
-          grep -q 'gr.Server()' app.py
+          grep -q 'app = Server()' app.py
           test -f web/index.html
           test -f bot/services/wallet_api.py
           test -f bot/services/registration.py
