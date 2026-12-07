@@ -21,6 +21,7 @@ from sqlalchemy import text
 from bot.fsm_storage import storage
 from bot.handlers import admin, customer, adsgram_admin
 from bot.services.sms_webhook import register_sms_webhook
+from bot.services.registration import run_verification_bot
 from bot.keyboards import initialize_custom_emoji_icons
 
 logging.basicConfig(level=logging.INFO)
@@ -459,17 +460,37 @@ async def main() -> None:
 
     await _acquire_single_instance_lock()
     bot = Bot(token=config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    verification_bot = None
+    verification_task = None
     try:
         await init_db()
         await initialize_custom_emoji_icons(bot)
         dp = build_dispatcher()
         await _set_bot_commands(bot)
 
+        if config.verification_bot_token:
+            verification_bot = Bot(
+                token=config.verification_bot_token,
+                default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+            )
+            verification_task = asyncio.create_task(run_verification_bot(verification_bot))
+            logging.info("Separate registration OTP bot enabled")
+        else:
+            logging.warning("VERIFICATION_BOT_TOKEN is not configured; website OTP registration is disabled")
+
         if config.public_url:
             await run_webhook(bot, dp)
         else:
             await run_polling(bot, dp)
     finally:
+        if verification_task:
+            verification_task.cancel()
+            try:
+                await verification_task
+            except asyncio.CancelledError:
+                pass
+        if verification_bot:
+            await verification_bot.session.close()
         await bot.session.close()
         await _release_single_instance_lock()
 
