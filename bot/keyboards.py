@@ -123,6 +123,7 @@ def review_channel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_button(text="⭐ Канали отзивҳо", url=config.review_channel_url)],
+            [_button(text="📢 Канали хабарҳои TAJ DONATOR", url=config.shop_channel_url)],
             [_button(text="🔙 Ба меню", callback_data="menu:main")],
         ]
     )
@@ -192,7 +193,8 @@ def contact_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_button(text="💬 Навиштан ба дастгирӣ дар Telegram", url=config.support_telegram_url)],
-            [_button(text="📢 Канали мағоза", url="https://t.me/FF_MARGEDAR_CROUP")],
+            [_button(text="📢 Канали хабарҳои TAJ DONATOR", url=config.shop_channel_url)],
+            [_button(text="⭐ Канали отзивҳо", url=config.review_channel_url)],
             [_button(text="🔙 Ба меню", callback_data="menu:main")],
         ]
     )
