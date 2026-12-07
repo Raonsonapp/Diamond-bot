@@ -7,8 +7,9 @@ and proxies same-origin API requests to that backend.
 """
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+import atexit
 import os
+import threading
 from pathlib import Path
 
 # Keep the shop bot in polling mode; the internal API is not a Telegram webhook.
@@ -206,23 +207,75 @@ def _zerogpu_platform_check():
     return None
 
 
-@asynccontextmanager
-async def lifespan(_app):
-    """Run the website API and both Telegram workers in the actual ASGI lifespan.
+# Gradio Server.launch() starts Gradio's own serving stack. In this Space's
+# launcher, the FastAPI lifespan passed to Server is not entered, so relying
+# on it silently leaves the website running while both Telegram workers stay
+# stopped. Run the bot/API lifecycle on a dedicated persistent asyncio loop.
+_background_loop = None
+_background_thread = None
+_background_loop_ready = threading.Event()
 
-    Gradio Server owns the ASGI lifecycle; registering deprecated FastAPI
-    on_event handlers here can leave the custom service in its initial
-    'starting' state under the Gradio launcher. A lifespan passed to Server
-    is the supported startup/shutdown mechanism.
-    """
+
+def _background_loop_main():
+    global _background_loop
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    _background_loop = loop
+    _background_loop_ready.set()
     try:
-        await _startup()
-        yield
+        loop.run_forever()
     finally:
-        await _shutdown()
+        pending = asyncio.all_tasks(loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        loop.run_until_complete(loop.shutdown_asyncgens())
+        loop.close()
 
 
-app = Server(lifespan=lifespan)
+def _start_background_services():
+    global _background_thread
+    if _background_thread and _background_thread.is_alive():
+        return
+
+    _background_thread = threading.Thread(
+        target=_background_loop_main,
+        name="taj-donator-async-services",
+        daemon=True,
+    )
+    _background_thread.start()
+
+    if not _background_loop_ready.wait(timeout=10):
+        raise RuntimeError("Background asyncio loop did not start within 10 seconds")
+
+    log.info("Starting TAJ DONATOR services before Gradio launch")
+    future = asyncio.run_coroutine_threadsafe(_startup(), _background_loop)
+    try:
+        future.result(timeout=240)
+    except Exception:
+        log.exception("TAJ DONATOR background startup did not complete")
+        raise
+
+
+def _stop_background_services():
+    loop = _background_loop
+    if loop is None or not loop.is_running():
+        return
+    try:
+        future = asyncio.run_coroutine_threadsafe(_shutdown(), loop)
+        future.result(timeout=30)
+    except Exception:
+        log.exception("Error while shutting down TAJ DONATOR background services")
+    finally:
+        loop.call_soon_threadsafe(loop.stop)
+        if _background_thread and _background_thread.is_alive():
+            _background_thread.join(timeout=10)
+
+
+atexit.register(_stop_background_services)
+
+app = Server()
 
 
 @app.get("/health")
@@ -308,4 +361,5 @@ async def static_or_spa(path: str):
 
 
 if __name__ == "__main__":
+    _start_background_services()
     app.launch(server_name="0.0.0.0", server_port=7860, show_error=True)
