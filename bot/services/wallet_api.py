@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bot.db.models import (
     ApiOrderRequest, CustomerApiKey, Order, OrderStatus, Product, ProductCategory,
-    RegistrationChallenge, User, WalletTransaction,
+    RegistrationChallenge, User, WalletTransaction, WalletTopupRequest,
 )
 from bot.db.session import get_session
 from bot.formatting import format_price
@@ -422,6 +422,149 @@ async def api_create_order(request: web.Request) -> web.Response:
     }, status=202)
 
 
+
+async def api_wallet_topups(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    async with get_session() as session:
+        rows = await session.execute(
+            select(WalletTopupRequest)
+            .where(WalletTopupRequest.user_id == user_id)
+            .order_by(WalletTopupRequest.created_at.desc()).limit(30)
+        )
+        items = [{
+            "request_id": row.id,
+            "amount_somoni": round(float(row.amount_somoni), 2),
+            "status": row.status,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        } for row in rows.scalars().all()]
+    return web.json_response({"topups": items})
+
+
+async def api_wallet_topup_create(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        body = await request.json()
+        amount = int(body.get("amount_somoni", 0))
+        bank = str(body.get("bank", "dc")).lower()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if amount not in (50, 100, 200, 500) or bank not in ("dc", "alif"):
+        return web.json_response({"error": "invalid_amount_or_bank"}, status=400)
+
+    from bot.services.payments import _build_alif_link, _build_dc_link
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            return web.json_response({"error": "account_not_found"}, status=404)
+        row = WalletTopupRequest(user_id=user_id, amount_somoni=float(amount), status="pending")
+        session.add(row)
+        await session.commit()
+        await session.refresh(row)
+        request_id = row.id
+
+    payment_url = _build_alif_link(float(amount)) if bank == "alif" else _build_dc_link(request_id, float(amount))
+    return web.json_response({
+        "request_id": request_id,
+        "amount_somoni": amount,
+        "bank": bank,
+        "payment_url": payment_url,
+        "receiving_card_number": config.receiving_card_number,
+        "instructions": "Пардохтро анҷом деҳ ва расидро дар ҳамин саҳифа фирист. Баланс танҳо баъди санҷиши админ пур мешавад.",
+    }, status=201)
+
+
+async def api_wallet_topup_proof(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    request_id_raw = request.match_info.get("request_id", "")
+    if not request_id_raw.isdigit():
+        return web.json_response({"error": "invalid_request_id"}, status=400)
+
+    try:
+        form = await request.post()
+        upload = form.get("receipt")
+        if upload is None or not hasattr(upload, "file"):
+            return web.json_response({"error": "receipt_required"}, status=400)
+        content = upload.file.read(8 * 1024 * 1024 + 1)
+        if len(content) > 8 * 1024 * 1024:
+            return web.json_response({"error": "receipt_too_large"}, status=413)
+        mime = (upload.content_type or "").lower()
+        if mime not in ("image/jpeg", "image/png", "image/webp", "application/pdf"):
+            return web.json_response({"error": "unsupported_receipt_type"}, status=415)
+        filename = (upload.filename or "receipt").replace("/", "_").replace("\\", "_")[:100]
+    except Exception:
+        return web.json_response({"error": "invalid_multipart_upload"}, status=400)
+
+    from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
+    from bot.config import config
+    targets = list(config.admin_user_ids)
+    if config.admin_chat_id and config.admin_chat_id not in targets:
+        targets.append(config.admin_chat_id)
+    if not targets:
+        return web.json_response({"error": "admins_not_configured"}, status=503)
+
+    async with get_session() as session:
+        locked = await session.execute(
+            select(WalletTopupRequest)
+            .where(WalletTopupRequest.id == int(request_id_raw))
+            .with_for_update()
+        )
+        topup = locked.scalar_one_or_none()
+        if topup is None or topup.user_id != user_id or topup.status != "pending":
+            return web.json_response({"error": "topup_not_found_or_closed"}, status=404)
+        if topup.payment_reference == "web_proof_submitted":
+            return web.json_response({"error": "receipt_already_submitted"}, status=409)
+        topup.payment_reference = "web_proof_submitted"
+        amount = float(topup.amount_somoni)
+        await session.commit()
+
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        display_name = user.full_name if user and user.full_name else "Мизоҷ"
+        username = user.username if user and user.username else "—"
+    caption = (
+        f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>\\n"
+        f"💰 Маблағ: {amount:.2f} сомонӣ\\n"
+        f"👤 Корбар: {display_name} (@{username})\\n"
+        f"🆔 User ID: <code>{user_id}</code>\\n"
+        "🌐 Манбаъ: сомонаи TAJ DONATOR\\n\\n"
+        "❗️ Пеш аз тасдиқ, ворид шудани маблағро дар ҳисоби бонкӣ мустақилона санҷед."
+    )
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Тасдиқ ва пур кардани баланс", callback_data=f"wallet:approve:{request_id_raw}"),
+        InlineKeyboardButton(text="❌ Рад", callback_data=f"wallet:reject:{request_id_raw}"),
+    ]])
+    from aiogram.types import BufferedInputFile
+    file = BufferedInputFile(content, filename=filename)
+    delivered = False
+    for target in targets:
+        try:
+            if mime.startswith("image/"):
+                await request.app["telegram_bot"].send_photo(
+                    target, file, caption=caption, reply_markup=keyboard
+                )
+            else:
+                await request.app["telegram_bot"].send_document(
+                    target, file, caption=caption, reply_markup=keyboard
+                )
+            delivered = True
+        except Exception:
+            log.exception("Could not forward website top-up receipt #%s to admin %s", request_id_raw, target)
+    if not delivered:
+        async with get_session() as session:
+            row = await session.get(WalletTopupRequest, int(request_id_raw))
+            if row and row.user_id == user_id and row.status == "pending" and row.payment_reference == "web_proof_submitted":
+                row.payment_reference = None
+                await session.commit()
+        return web.json_response({"error": "could_not_forward_receipt_to_admin"}, status=503)
+    return web.json_response({"ok": True, "request_id": int(request_id_raw), "status": "pending_review"})
+
+
 async def api_orders(request: web.Request) -> web.Response:
     user_id = await _authenticate(request)
     if user_id is None:
@@ -474,6 +617,9 @@ def register_wallet_api(app: web.Application, bot) -> None:
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
+    app.router.add_get("/api/v1/wallet/topups", api_wallet_topups)
+    app.router.add_post("/api/v1/wallet/topups", api_wallet_topup_create)
+    app.router.add_post("/api/v1/wallet/topups/{request_id}/proof", api_wallet_topup_proof)
     app.router.add_get("/api/v1/products", api_products)
     app.router.add_post("/api/v1/orders", api_create_order)
     app.router.add_get("/api/v1/orders", api_orders)
