@@ -13,14 +13,14 @@ pinned: false
 ## Деплои худкор ба Hugging Face Space аз GitHub Actions
 
 Ин репозиторий бо GitHub Actions кодро месанҷад ва workflow-и
-`.github/workflows/deploy-huggingface.yml` онро баъди push ба `main`
+`.github/workflows/deploy-hf.yml` онро баъди push ба `main`
 ба Space-и `Mahmadmurodov/ff-margedar-bot` мефиристад.
 
 Барои фаъол кардани deploy як маротиба дар GitHub:
 1. Settings → Secrets and variables → Actions → New repository secret.
 2. Ном: `HF_TOKEN`.
 3. Қимат: Hugging Face **Write** access token-и ҳисоби соҳиби Space.
-4. Workflow-ро аз Actions → Deploy TAJ DONATOR to Hugging Face → Run workflow иҷро кунед.
+4. Workflow-ро аз Actions → Validate and deploy TAJ DONATOR to Hugging Face Spaces → Run workflow иҷро кунед.
 
 **Hardware-и Space:** `CPU Basic — Free` интихоб кунед. Ин барнома Docker ва CPU истифода мебарад;
 `ZeroGPU` танҳо барои Gradio аст ва бо ин Docker Space мувофиқ нест.
