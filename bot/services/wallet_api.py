@@ -18,6 +18,7 @@ from bot.db.models import (
     RegistrationChallenge, User, WalletTransaction, WalletTopupRequest,
 )
 from bot.db.session import get_session
+from bot.config import config
 from bot.formatting import format_price
 
 log = logging.getLogger(__name__)
@@ -528,11 +529,11 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
         display_name = user.full_name if user and user.full_name else "Мизоҷ"
         username = user.username if user and user.username else "—"
     caption = (
-        f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>\\n"
-        f"💰 Маблағ: {amount:.2f} сомонӣ\\n"
-        f"👤 Корбар: {display_name} (@{username})\\n"
-        f"🆔 User ID: <code>{user_id}</code>\\n"
-        "🌐 Манбаъ: сомонаи TAJ DONATOR\\n\\n"
+        f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>\n"
+        f"💰 Маблағ: {amount:.2f} сомонӣ\n"
+        f"👤 Корбар: {display_name} (@{username})\n"
+        f"🆔 User ID: <code>{user_id}</code>\n"
+        "🌐 Манбаъ: сомонаи TAJ DONATOR\n\n"
         "❗️ Пеш аз тасдиқ, ворид шудани маблағро дар ҳисоби бонкӣ мустақилона санҷед."
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[
