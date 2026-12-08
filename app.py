@@ -30,6 +30,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramNetworkError
 from fastapi import Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 import main as bot_main
@@ -399,6 +400,19 @@ if os.getenv("SPACE_ID"):
     _start_background_services()
 
 app = Server()
+# The storefront is hosted on Vercel while the private API is exposed through
+# this Space's public FastAPI proxy. Allow only the known storefront origins.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://taj-donator-storefront.vercel.app",
+        "https://taj-donator.ehsonmahmadmurodov.workers.dev",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+    max_age=600,
+)
 
 
 @app.get("/health")
