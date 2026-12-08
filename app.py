@@ -115,15 +115,39 @@ async def run_legacy_redirect_bot(token: str) -> None:
 
     dispatcher.include_router(router)
     try:
+        identity = await _get_telegram_identity_with_retry(bot, "legacy redirect bot")
+        actual_username = (identity.username or "").casefold()
+        if actual_username != "ff_margedar_bot":
+            raise RuntimeError(
+                "LEGACY_BOT_TOKEN must belong to @FF_MARGEDAR_BOT; "
+                "the configured token belongs to @" + (identity.username or "unknown")
+            )
+
         webhook = await bot.get_webhook_info()
         if webhook.url:
+            log.warning(
+                "Legacy bot has an active webhook (%s); removing it before polling",
+                webhook.url,
+            )
             await bot.delete_webhook(drop_pending_updates=False)
-        log.info("Legacy redirect bot started; new bot is @TAJ_DONATOR_BOT")
+
+        allowed_updates = dispatcher.resolve_used_update_types()
+        log.info(
+            "Legacy redirect bot authenticated as @%s (id=%s); polling started; allowed_updates=%s",
+            identity.username, identity.id, allowed_updates,
+        )
         await dispatcher.start_polling(
             bot,
-            allowed_updates=dispatcher.resolve_used_update_types(),
+            allowed_updates=allowed_updates,
             close_bot_session=False,
         )
+        log.warning("Legacy redirect polling stopped normally")
+    except asyncio.CancelledError:
+        log.info("Legacy redirect bot polling cancelled during shutdown")
+        raise
+    except Exception:
+        log.exception("Legacy redirect bot crashed; inspect token, webhook, or polling conflict")
+        raise
     finally:
         await bot.session.close()
 
