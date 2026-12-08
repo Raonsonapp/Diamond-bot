@@ -1,0 +1,65 @@
+name: Extract TAJ DONATOR storefront ZIP
+on:
+  push:
+    paths:
+      - ".github/workflows/extract-storefront.yml"
+      - "grok-workspace.zip"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract original project safely
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, shutil
+          archive = pathlib.Path("grok-workspace.zip")
+          target = pathlib.Path("web/storefront")
+          target.mkdir(parents=True, exist_ok=True)
+          blocked = {".git", "node_modules", ".vercel", ".next", "dist", "build"}
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  if p.is_absolute() or ".." in p.parts or any(x in blocked for x in p.parts):
+                      continue
+                  if any(x == ".env" or x.startswith(".env.") for x in p.parts):
+                      continue
+                  if item.is_dir():
+                      continue
+                  rel = pathlib.Path(*p.parts)
+                  dest = target / rel
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(item) as src, dest.open("wb") as out:
+                      shutil.copyfileobj(src, out)
+          print("Extracted original ZIP into web/storefront")
+          PY
+      - name: Apply TAJ DONATOR brand palette, preserving original layout
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("web/storefront/src/styles.css")
+          s=p.read_text()
+          replacements = {
+            "#120e09":"#06110b", "#1c1712":"#0d1b13", "#2c241c":"#14251a",
+            "#fff8ee":"#effff5", "#b5a48f":"#9bb6a4", "#ffb347":"#35e58b",
+            "#2a1600":"#041b0e", "#3d3226":"#244b35", "#ff5d4a":"#ff6474",
+            "#fff1d4":"#e4f5e9", "#2a1c08":"#10251a", "#7a6244":"#607969",
+            "#e09220":"#159b59", "#c4382c":"#bd344d", "#f0d7b0":"#c9e4d2",
+            "rgba(255, 179, 71,":"rgba(53, 229, 139,",
+            "rgba(224, 146, 32,":"rgba(21, 155, 89,"
+          }
+          for a,b in replacements.items(): s=s.replace(a,b)
+          p.write_text(s)
+          PY
+      - name: Commit extracted storefront
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/storefront
+          git commit -m "Restore original TAJ DONATOR storefront from uploaded ZIP" || echo "No changes"
+          git push
