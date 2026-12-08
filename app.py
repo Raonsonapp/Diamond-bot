@@ -27,6 +27,7 @@ from aiogram.filters import CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramNetworkError
 from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
@@ -126,6 +127,27 @@ async def run_legacy_redirect_bot(token: str) -> None:
     finally:
         await bot.session.close()
 
+async def _get_telegram_identity_with_retry(bot: Bot, label: str, attempts: int = 6):
+    """Retry temporary Telegram API/network failures during Space startup."""
+    delays = (3, 5, 10, 15, 20)
+    for attempt in range(1, attempts + 1):
+        try:
+            return await asyncio.wait_for(bot.get_me(), timeout=30)
+        except TelegramNetworkError as exc:
+            if attempt >= attempts:
+                log.error(
+                    "Telegram API remains unreachable for %s after %s attempts: %s",
+                    label, attempts, exc,
+                )
+                raise
+            delay = delays[min(attempt - 1, len(delays) - 1)]
+            log.warning(
+                "Telegram network unavailable for %s (attempt %s/%s); retrying in %ss: %s",
+                label, attempt, attempts, delay, exc,
+            )
+            await asyncio.sleep(delay)
+
+
 async def _startup():
     global shop_bot, verification_bot, shop_task, verification_task, legacy_task, startup_complete, startup_stage
 
@@ -170,9 +192,10 @@ async def _startup():
 
         startup_stage = "telegram_identity_check"
         log.info("Startup stage: checking Telegram bot identities")
-        shop_identity, verification_identity = await asyncio.wait_for(asyncio.gather(
-            shop_bot.get_me(), verification_bot.get_me()
-        ), timeout=30)
+        shop_identity, verification_identity = await asyncio.gather(
+            _get_telegram_identity_with_retry(shop_bot, "shop bot"),
+            _get_telegram_identity_with_retry(verification_bot, "verification bot"),
+        )
         if (shop_identity.username or "").casefold() != "taj_donator_bot":
             raise RuntimeError(
                 "BOT_TOKEN must belong to @TAJ_DONATOR_BOT; "
