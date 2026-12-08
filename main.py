@@ -222,9 +222,10 @@ async def _acquire_single_instance_lock() -> None:
 
     import time
 
-    wait_seconds = 180
+    # Space restarts can briefly overlap containers. Keep waiting for the
+    # previous owner instead of crashing the new web container after 180s.
+    # The lock remains mandatory: polling never starts until this process owns it.
     retry_seconds = 3
-    deadline = time.monotonic() + wait_seconds
 
     if engine.dialect.name == "postgresql":
         connection = await engine.connect()
@@ -239,17 +240,11 @@ async def _acquire_single_instance_lock() -> None:
                     logging.info("Single-instance PostgreSQL advisory lock acquired")
                     return
 
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise RuntimeError(
-                        "Another FF MARGEDAR worker still owns the PostgreSQL bot lock "
-                        f"after {wait_seconds}s. The old worker must stop before polling starts."
-                    )
                 logging.warning(
-                    "Another worker still owns the PostgreSQL lock; waiting %.0fs before retry",
-                    min(retry_seconds, remaining),
+                    "Another worker still owns the PostgreSQL lock; waiting %ss before retry",
+                    retry_seconds,
                 )
-                await asyncio.sleep(min(retry_seconds, remaining))
+                await asyncio.sleep(retry_seconds)
         except Exception:
             if _INSTANCE_LOCK_CONNECTION is not connection:
                 await connection.close()
@@ -269,17 +264,11 @@ async def _acquire_single_instance_lock() -> None:
                 logging.info("Single-instance process lock acquired")
                 return
             except BlockingIOError:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise RuntimeError(
-                        "Another FF MARGEDAR worker still owns the process lock "
-                        f"after {wait_seconds}s. The old worker must stop before polling starts."
-                    )
                 logging.warning(
-                    "Another worker still owns the process lock; waiting %.0fs before retry",
-                    min(retry_seconds, remaining),
+                    "Another worker still owns the process lock; waiting %ss before retry",
+                    retry_seconds,
                 )
-                await asyncio.sleep(min(retry_seconds, remaining))
+                await asyncio.sleep(retry_seconds)
     except Exception:
         lock_file.close()
         raise
