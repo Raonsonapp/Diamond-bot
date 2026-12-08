@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/profile",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 827,
+      "bodyTextHash": "f16c287c589cdd9a662d6947b34b4e31df797abeb3ed0cedc745b51dc801cbaa",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR 0 TJS П",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/profile2.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 827,
+      "bodyTextHash": "fcc72ad3e9bf6ee12df54ec7b0e3f981b18d05b999a0e452e586bf0d6bc1f3ba",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR 0 TJS П",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/profile2-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/profile2.json"
+}

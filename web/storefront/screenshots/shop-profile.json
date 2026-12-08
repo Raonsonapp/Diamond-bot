@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/profile",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 786,
+      "bodyTextHash": "006cbe26b10bda7140e337790b3f6653d0cf6bce9d94ce42301e6dc19c3eeb4b",
+      "bodyTextPrefix": "TAJ DONATOR №14848 0 TJS Профил T TAJ DONATOR №14848 Номи намоиш",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/shop-profile.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 786,
+      "bodyTextHash": "b425dfe7c875d9a58ab130d78f2acf8194fd20548736f60d2455fd5b871e2a86",
+      "bodyTextPrefix": "TAJ DONATOR №80199 0 TJS Профил T TAJ DONATOR №80199 Номи намоиш",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/shop-profile-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/shop-profile.json"
+}

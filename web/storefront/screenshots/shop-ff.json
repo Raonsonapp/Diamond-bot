@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/games/freefire",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1070,
+      "bodyTextHash": "888eaf6b826e9ddaa50d2bde47ebdc8cec7677373064a9067a1f29507eca7007",
+      "bodyTextPrefix": "Ҳамаи бозиҳо 0 TJS FF Free Fire Алмос ба ҳисоби Free Fire танҳо ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/shop-ff.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1070,
+      "bodyTextHash": "888eaf6b826e9ddaa50d2bde47ebdc8cec7677373064a9067a1f29507eca7007",
+      "bodyTextPrefix": "Ҳамаи бозиҳо 0 TJS FF Free Fire Алмос ба ҳисоби Free Fire танҳо ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/shop-ff-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/shop-ff.json"
+}

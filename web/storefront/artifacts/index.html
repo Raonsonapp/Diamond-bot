@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TAJ DONATOR — Донати бозиҳо</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glow { box-shadow: 0 0 20px rgba(234, 179, 8, 0.4); }
+  </style>
+</head>
+<body class="bg-slate-950 text-white">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-600 rounded-lg flex items-center justify-center font-black text-slate-950 text-xl">TD</div>
+        <div>
+          <h1 class="text-2xl font-black tracking-tight">TAJ <span class="text-yellow-400">DONATOR</span></h1>
+          <p class="text-xs text-slate-400">Донати бозиҳо барои Тоҷикистон</p>
+        </div>
+      </div>
+      <a href="#games" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-semibold px-5 py-2 rounded-lg transition">Донат кардан</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-yellow-500/10 to-transparent"></div>
+    <div class="max-w-6xl mx-auto px-4 py-20 text-center">
+      <div class="inline-flex items-center gap-2 bg-slate-800 px-4 py-1 rounded-full text-sm mb-6">
+        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+        24/7 · Автоматӣ · Бехатар
+      </div>
+      <h2 class="text-5xl md:text-6xl font-black mb-6 leading-tight">
+        Донати бозиҳо<br>
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500">тез ва осон</span>
+      </h2>
+      <p class="text-xl text-slate-300 max-w-2xl mx-auto mb-10">
+        Free Fire, PUBG Mobile, Mobile Legends ва дигар бозиҳои машҳур. Пардохт бо сомонӣ, иҷро дар чанд дақиқа.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="#games" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold px-8 py-4 rounded-xl text-lg transition glow">Бозиҳоро интихоб кунед</a>
+        <a href="#how" class="border border-slate-700 hover:border-yellow-500 px-8 py-4 rounded-xl text-lg transition">Чӣ тавр кор мекунад?</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Games -->
+  <section id="games" class="py-16">
+    <div class="max-w-6xl mx-auto px-4">
+      <h3 class="text-3xl font-bold text-center mb-2">Бозиҳои дастрас</h3>
+      <p class="text-slate-400 text-center mb-12">Логоҳои расмии бозиҳо</p>
+      
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <!-- Free Fire -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition group">
+          <div class="h-24 flex items-center justify-center mb-4">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Free_Fire_logo.svg/512px-Free_Fire_logo.svg.png" alt="Free Fire" class="max-h-20 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+            <div class="text-4xl hidden">🔥</div>
+          </div>
+          <h4 class="font-bold text-lg">Free Fire</h4>
+          <p class="text-sm text-slate-400 mb-4">Diamonds / UC</p>
+          <button class="w-full bg-orange-600 hover:bg-orange-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- PUBG -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/PUBG_Mobile_logo.svg/512px-PUBG_Mobile_logo.svg.png" alt="PUBG Mobile" class="max-h-20 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+            <div class="text-4xl hidden">🎯</div>
+          </div>
+          <h4 class="font-bold text-lg">PUBG Mobile</h4>
+          <p class="text-sm text-slate-400 mb-4">UC</p>
+          <button class="w-full bg-yellow-600 hover:bg-yellow-500 text-slate-950 font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- Mobile Legends -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Mobile_Legends_Bang_Bang_logo.svg/512px-Mobile_Legends_Bang_Bang_logo.svg.png" alt="Mobile Legends" class="max-h-20 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+            <div class="text-4xl hidden">⚔️</div>
+          </div>
+          <h4 class="font-bold text-lg">Mobile Legends</h4>
+          <p class="text-sm text-slate-400 mb-4">Diamonds</p>
+          <button class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- Standoff 2 -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4 text-5xl">🔫</div>
+          <h4 class="font-bold text-lg">Standoff 2</h4>
+          <p class="text-sm text-slate-400 mb-4">Gold</p>
+          <button class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- Clash of Clans -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4 text-5xl">🏰</div>
+          <h4 class="font-bold text-lg">Clash of Clans</h4>
+          <p class="text-sm text-slate-400 mb-4">Gems</p>
+          <button class="w-full bg-green-600 hover:bg-green-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- Call of Duty Mobile -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4 text-5xl">🎖️</div>
+          <h4 class="font-bold text-lg">COD Mobile</h4>
+          <p class="text-sm text-slate-400 mb-4">CP</p>
+          <button class="w-full bg-slate-600 hover:bg-slate-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- Brawl Stars -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4 text-5xl">⭐</div>
+          <h4 class="font-bold text-lg">Brawl Stars</h4>
+          <p class="text-sm text-slate-400 mb-4">Gems</p>
+          <button class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+
+        <!-- eFootball -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition">
+          <div class="h-24 flex items-center justify-center mb-4 text-5xl">⚽</div>
+          <h4 class="font-bold text-lg">eFootball</h4>
+          <p class="text-sm text-slate-400 mb-4">Coins</p>
+          <button class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg transition">Донат</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="py-16 bg-slate-900/50">
+    <div class="max-w-6xl mx-auto px-4">
+      <h3 class="text-3xl font-bold text-center mb-12">Чӣ тавр кор мекунад?</h3>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="text-center">
+          <div class="w-16 h-16 bg-yellow-500 text-slate-950 rounded-2xl flex items-center justify-center text-2xl font-black mx-auto mb-4">1</div>
+          <h4 class="font-bold text-xl mb-2">Бозиро интихоб кунед</h4>
+          <p class="text-slate-400">Аз рӯйхати боло бозиеро, ки мехоҳед донат кунед, интихоб намоед.</p>
+        </div>
+        <div class="text-center">
+          <div class="w-16 h-16 bg-yellow-500 text-slate-950 rounded-2xl flex items-center justify-center text-2xl font-black mx-auto mb-4">2</div>
+          <h4 class="font-bold text-xl mb-2">ID ва пакет</h4>
+          <p class="text-slate-400">ID-и бозингар ва миқдори Diamonds/UC-ро ворид кунед.</p>
+        </div>
+        <div class="text-center">
+          <div class="w-16 h-16 bg-yellow-500 text-slate-950 rounded-2xl flex items-center justify-center text-2xl font-black mx-auto mb-4">3</div>
+          <h4 class="font-bold text-xl mb-2">Пардохт кунед</h4>
+          <p class="text-slate-400">Бо сомонӣ пардохт кунед. Донат дар 1–10 дақиқа иҷро мешавад.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800 py-10 text-center text-slate-500">
+    <div class="max-w-6xl mx-auto px-4">
+      <p class="text-2xl font-black text-white mb-2">TAJ <span class="text-yellow-400">DONATOR</span></p>
+      <p>Донати бозиҳо барои бозингарони тоҷик · 2026</p>
+      <p class="mt-4 text-sm">Telegram: @TajDonator · Сайт барои намоиш сохта шудааст</p>
+    </div>
+  </footer>
+
+  <script>
+    // Simple interactivity for buttons
+    document.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        alert('Ин версияи намоишӣ аст. Барои донати воқеӣ бо мо дар Telegram тамос гиред.');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/story",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 490,
+      "bodyTextHash": "a657186b00a58bda8d5d76b3edf7fc757d2bf5ead37341a19a9ed2c09d6ed894",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR ТҶ РУ E",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/story2.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 490,
+      "bodyTextHash": "a657186b00a58bda8d5d76b3edf7fc757d2bf5ead37341a19a9ed2c09d6ed894",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR ТҶ РУ E",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/story2-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/story2.json"
+}

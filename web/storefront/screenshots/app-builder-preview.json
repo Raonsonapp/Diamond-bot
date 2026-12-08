@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1770,
+      "bodyTextHash": "a1f2fcea313d08b90cc16230612e52b1157309713ef4b4fcbcf54208e78fa00d",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TD TAJ DONATOR Душа",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1721,
+      "bodyTextHash": "e5214e93e8342b281cad115e69cce5af0a11cc36b1501c15bb8104e1afa6926a",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TD TAJ DONATOR TJ R",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

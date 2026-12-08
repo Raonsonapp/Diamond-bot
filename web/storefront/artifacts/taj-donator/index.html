@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAJ DONATOR - Донати бозиҳо</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">💎</span>
+                <h1>TAJ DONATOR</h1>
+            </div>
+            <nav>
+                <a href="#games">Бозиҳо</a>
+                <a href="#how">Чӣ тавр</a>
+                <a href="#contact">Тамос</a>
+            </nav>
+            <button class="lang-btn" onclick="toggleLang()">RU / TJ</button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h2 id="hero-title">Донати бозиҳо бо зудӣ ва бехатар</h2>
+            <p id="hero-desc">Free Fire, PUBG Mobile, Mobile Legends ва дигар бозиҳо. Бо ID, бе парол. Пардохт бо сомонӣ.</p>
+            <a href="#games" class="cta-btn">Бозиҳоро интихоб кунед</a>
+        </div>
+    </section>
+
+    <section id="games" class="games">
+        <div class="container">
+            <h2>Бозиҳои маъмул</h2>
+            <div class="games-grid">
+                <!-- Free Fire -->
+                <div class="game-card" data-game="freefire">
+                    <div class="game-logo" style="background: linear-gradient(135deg, #ff6b35, #f7931e);">🔥</div>
+                    <h3>Free Fire</h3>
+                    <p>Алмазҳо (Diamonds)</p>
+                    <div class="packages">
+                        <button class="package" data-amount="100" data-price="8">100 💎 — 8 сомонӣ</button>
+                        <button class="package" data-amount="310" data-price="22">310 💎 — 22 сомонӣ</button>
+                        <button class="package" data-amount="520" data-price="35">520 💎 — 35 сомонӣ</button>
+                        <button class="package" data-amount="1060" data-price="65">1060 💎 — 65 сомонӣ</button>
+                    </div>
+                </div>
+
+                <!-- PUBG Mobile -->
+                <div class="game-card" data-game="pubg">
+                    <div class="game-logo" style="background: linear-gradient(135deg, #00c853, #1b5e20);">🪖</div>
+                    <h3>PUBG Mobile</h3>
+                    <p>UC (Unknown Cash)</p>
+                    <div class="packages">
+                        <button class="package" data-amount="60" data-price="12">60 UC — 12 сомонӣ</button>
+                        <button class="package" data-amount="325" data-price="55">325 UC — 55 сомонӣ</button>
+                        <button class="package" data-amount="660" data-price="105">660 UC — 105 сомонӣ</button>
+                        <button class="package" data-amount="1800" data-price="265">1800 UC — 265 сомонӣ</button>
+                    </div>
+                </div>
+
+                <!-- Mobile Legends -->
+                <div class="game-card" data-game="mlbb">
+                    <div class="game-logo" style="background: linear-gradient(135deg, #7b1fa2, #4a148c);">⚔️</div>
+                    <h3>Mobile Legends</h3>
+                    <p>Алмазҳо</p>
+                    <div class="packages">
+                        <button class="package" data-amount="86" data-price="15">86 💎 — 15 сомонӣ</button>
+                        <button class="package" data-amount="172" data-price="28">172 💎 — 28 сомонӣ</button>
+                        <button class="package" data-amount="257" data-price="40">257 💎 — 40 сомонӣ</button>
+                        <button class="package" data-amount="706" data-price="100">706 💎 — 100 сомонӣ</button>
+                    </div>
+                </div>
+
+                <!-- Telegram Stars -->
+                <div class="game-card" data-game="telegram">
+                    <div class="game-logo" style="background: linear-gradient(135deg, #0088cc, #005580);">⭐</div>
+                    <h3>Telegram Stars</h3>
+                    <p>Stars барои Telegram</p>
+                    <div class="packages">
+                        <button class="package" data-amount="50" data-price="10">50 ⭐ — 10 сомонӣ</button>
+                        <button class="package" data-amount="100" data-price="18">100 ⭐ — 18 сомонӣ</button>
+                        <button class="package" data-amount="250" data-price="40">250 ⭐ — 40 сомонӣ</button>
+                        <button class="package" data-amount="500" data-price="75">500 ⭐ — 75 сомонӣ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal for order -->
+    <div id="order-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3 id="modal-title">Фармоиш</h3>
+            <p id="modal-details"></p>
+            <form id="order-form">
+                <label>ID-и бозӣ / Game ID</label>
+                <input type="text" id="game-id" placeholder="ID-и худро ворид кунед" required>
+                <label>Номи бозӣ</label>
+                <input type="text" id="nickname" placeholder="Никнейм (ихтиёрӣ)">
+                <button type="submit" class="submit-btn">Тасдиқ ва пардохт</button>
+            </form>
+            <p class="note">Ин танҳо демо аст. Дар версияи воқеӣ пардохт тавассути Alif, Эсхата ва ғайра мешавад.</p>
+        </div>
+    </div>
+
+    <section id="how" class="how">
+        <div class="container">
+            <h2>Чӣ тавр кор мекунад?</h2>
+            <div class="steps">
+                <div class="step">
+                    <span>1</span>
+                    <h4>Бозиро интихоб кунед</h4>
+                    <p>Пакетро аз рӯи миқдор интихоб намоед</p>
+                </div>
+                <div class="step">
+                    <span>2</span>
+                    <h4>ID-ро ворид кунед</h4>
+                    <p>Танҳо ID лозим аст, парол не</p>
+                </div>
+                <div class="step">
+                    <span>3</span>
+                    <h4>Пардохт кунед</h4>
+                    <p>Бо сомонӣ тавассути бонкҳо</p>
+                </div>
+                <div class="step">
+                    <span>4</span>
+                    <h4>Гирифтан</h4>
+                    <p>Одатан дар 1-5 дақиқа</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact">
+        <div class="container">
+            <h3>TAJ DONATOR</h3>
+            <p>Хизматрасонии донати бозиҳо барои Тоҷикистон</p>
+            <p>Telegram: @tajdonator | Телефон: +992 XX XXX XXXX</p>
+            <p class="disclaimer">TAJ DONATOR хизматрасонии мустақил аст ва бо Garena, Tencent, Moonton ё Telegram шарикӣ надорад. Номҳо ва логоҳо танҳо барои муайян кардани бозиҳо истифода мешаванд.</p>
+            <p>&copy; 2026 TAJ DONATOR. Ҳамаи ҳуқуқҳо ҳифз шудаанд.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

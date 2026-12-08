@@ -1,0 +1,41 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 823,
+      "bodyTextHash": "34fd673384c68df0908fe258c9413c35a00388af983839f1e1a1b3f6d76d9b43",
+      "bodyTextPrefix": "TAJ DONATOR №95191 0 TJS Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 823,
+      "bodyTextHash": "fd91d7bd6b77b8a262ff8292ab466ba8871c84340f5cafe330a1f5b01effbce6",
+      "bodyTextPrefix": "TAJ DONATOR №58992 0 TJS Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/amber-built.json",
+  "divergesFromBaseline": true,
+  "baselineReasons": [
+    "desktop: body text replaced (similar length, page start changed)",
+    "mobile: body text replaced (similar length, page start changed)"
+  ]
+}

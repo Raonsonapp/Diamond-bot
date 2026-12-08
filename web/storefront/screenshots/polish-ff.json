@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/games/freefire",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1067,
+      "bodyTextHash": "6b7a9e2c8f5ff41217cb00bbfd715b8c37f9910fbbbf06af222abb7ec3bdef7b",
+      "bodyTextPrefix": "Ҳамаи бозиҳо 0 TJS Free Fire Алмос ба ҳисоби Free Fire танҳо бо ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/polish-ff.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1067,
+      "bodyTextHash": "6b7a9e2c8f5ff41217cb00bbfd715b8c37f9910fbbbf06af222abb7ec3bdef7b",
+      "bodyTextPrefix": "Ҳамаи бозиҳо 0 TJS Free Fire Алмос ба ҳисоби Free Fire танҳо бо ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/polish-ff-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/polish-ff.json"
+}

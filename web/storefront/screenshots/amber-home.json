@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 815,
+      "bodyTextHash": "9baa8eceb3070f66de12c82eead8825852aa5b6f4db71b5511a527f7c9ac2fd9",
+      "bodyTextPrefix": "TAJ DONATOR №— 0 Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ Free PUB",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-home.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 819,
+      "bodyTextHash": "992a97fb0358b6da2268aa0b8fa6077274629846afd32e2585a0e3b5e9564186",
+      "bodyTextPrefix": "TAJ DONATOR №27016 0 Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ Free",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-home-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/amber-home.json"
+}

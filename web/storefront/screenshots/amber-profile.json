@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/profile",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 844,
+      "bodyTextHash": "aaca799df13aa0cd6b0d2516b60819a79fc06a449a5b5d3c34822c6afc5279e7",
+      "bodyTextPrefix": "TAJ DONATOR №16979 0 Профил T TAJ DONATOR №16979 Номи намоиш Ниг",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-profile.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 1844,
+      "bodyTextHash": "91b3529ff9b9c9844ff9b70e6ca81042544c364a4fadbe4030cbb66916097984",
+      "bodyTextPrefix": "TAJ DONATOR №24207 0 Профил T TAJ DONATOR №24207 Номи намоиш Ниг",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/amber-profile-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/amber-profile.json"
+}

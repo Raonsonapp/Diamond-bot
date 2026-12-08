@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/games/freefire",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 894,
+      "bodyTextHash": "fcda25bce23ee4ac00fe9ecb964cff6ad0dfc9732d93eaf34c43d188fb626092",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR Душанбе",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/freefire.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 879,
+      "bodyTextHash": "e37340232a6f3363fcc2ae867b0d6c3635cb19225c3ece8344ebe1fd7f620d37",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR Тоҷикӣ ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/freefire-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/freefire.json"
+}

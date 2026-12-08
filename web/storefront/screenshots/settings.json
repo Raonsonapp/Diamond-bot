@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/settings",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 565,
+      "bodyTextHash": "b97306ae99a30fb85a7a2cda5786e9ce031607268d368c141cc72380783424de",
+      "bodyTextPrefix": "TAJ DONATOR №— 0 TJS Профил Танзимот Танзимот ҲИСОБ TAJ DONATOR ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/settings.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 573,
+      "bodyTextHash": "13815719df90471ab5df2e01c4dba05f3f5058bbd09125b75635c41c2d141ab2",
+      "bodyTextPrefix": "TAJ DONATOR №29114 0 TJS Профил Танзимот Танзимот ҲИСОБ TAJ DONA",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/settings-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/settings.json"
+}

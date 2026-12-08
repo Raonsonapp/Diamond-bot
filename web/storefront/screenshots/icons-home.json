@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 823,
+      "bodyTextHash": "54b66c7033ff430b3764acfde3c253bd371837e489feabc4c347f069810915d5",
+      "bodyTextPrefix": "TAJ DONATOR №62338 0 TJS Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/icons-home.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 823,
+      "bodyTextHash": "6d33501f7a5add5cd021dc93c289f2cd9185a157a0b1c632430edad4644eeec0",
+      "bodyTextPrefix": "TAJ DONATOR №26911 0 TJS Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/icons-home-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/icons-home.json"
+}

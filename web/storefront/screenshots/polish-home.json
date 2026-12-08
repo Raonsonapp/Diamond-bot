@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 819,
+      "bodyTextHash": "4102319403818048f7883ef19b717f824dbe8124b73e570f85fd0730b2e61016",
+      "bodyTextPrefix": "TAJ DONATOR №49464 0 Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ Free",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/polish-home.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 819,
+      "bodyTextHash": "1187aaa21e4830a660910b47a7cf338a10ee2d3bc8a3f24cfd8dbd71800e68c6",
+      "bodyTextPrefix": "TAJ DONATOR №81960 0 Ҷустуҷӯ Ҳама Пардохт Исбот Чӣ тавр TAJ Free",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/polish-home-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/polish-home.json"
+}

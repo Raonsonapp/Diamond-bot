@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/balance",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 593,
+      "bodyTextHash": "e603ace97aeb1fc54158343309fd0fcc8598592ddc3e28b8bb02583f80636d99",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR 0 TJS Б",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/balance2.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "TAJ DONATOR",
+      "hasCanvas": false,
+      "bodyTextLen": 593,
+      "bodyTextHash": "e603ace97aeb1fc54158343309fd0fcc8598592ddc3e28b8bb02583f80636d99",
+      "bodyTextPrefix": "Нархҳои намуна · пардохти воқеӣ пайваст нест TAJ DONATOR 0 TJS Б",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/balance2-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/balance2.json"
+}

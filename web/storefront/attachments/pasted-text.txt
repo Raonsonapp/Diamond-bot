@@ -1,0 +1,258 @@
+MASTER PROMPT — TAJ DONATOR FULL WEBSITE REDESIGN & DEVELOPMENT
+
+You are a senior full-stack engineer, UI/UX designer, and software architect.
+
+Your task is to rebuild the complete TAJ DONATOR website using the original ZIP design and assets as the primary source of truth.
+
+This is NOT a request to create a new concept or a simplified demo. I need a complete, production-oriented implementation.
+
+1. PROJECT OBJECTIVE
+
+Project: TAJ DONATOR
+Website: Existing Cloudflare Workers website
+Repository: https://github.com/Raonsonapp/Diamond-bot
+Production URL: https://taj-donator.ehsonmahmadmurodov.workers.dev
+Telegram bot: @FF_MARGEDAR_BOT
+
+I will provide:
+
+- The original ZIP containing the design, frontend source code, images, icons, fonts and assets.
+- The existing website source code.
+- The existing backend/server API code.
+
+You MUST inspect all provided files before making changes.
+
+2. DESIGN — FOLLOW THE ORIGINAL ZIP EXACTLY
+
+The ZIP is the design reference.
+
+Do not invent your own simplified design.
+
+Requirements:
+
+- Reproduce the original ZIP design as closely as possible.
+- Preserve its layout, spacing, proportions, typography, gradients, borders, shadows, cards, animations and responsive behavior.
+- Use the original ZIP's actual icons, images, logos, fonts and assets.
+- Do not replace original icons with emojis.
+- Do not create substitute icons when the original assets already exist.
+- Do not use generic Unicode symbols as interface icons.
+- Use the exact original SVG icons or icon library included in the ZIP.
+- Use the original game logos and artwork.
+- Use the original brand assets where provided.
+- Keep the TAJ DONATOR identity and original logo. Do not replace our logo with another brand.
+- Preserve the original color palette and visual identity from the ZIP.
+
+The finished result must look like the ZIP design, not an AI-generated approximation.
+
+3. COMPLETE WEBSITE PAGES
+
+Implement every page and feature supported by the original design:
+
+1. Home page
+2. Games catalog
+3. Game details
+4. Product/package selection
+5. Checkout
+6. Order history
+7. Order details and status
+8. User profile
+9. Telegram authentication
+10. Wallet/balance
+11. Balance top-up
+12. Support
+13. Settings
+14. Language selection
+15. Dark/light theme if supported by the design
+
+Do not leave empty pages, placeholder cards, fake buttons or nonfunctional sections.
+
+4. BACKEND — USE OUR EXISTING SERVER
+
+IMPORTANT: Our existing backend and server must remain the main backend.
+
+Do NOT replace our backend with:
+
+- Firebase
+- Supabase
+- A new database
+- Mock APIs
+- Static JSON data
+- LocalStorage-based fake balances
+- A separate demo server
+
+Inspect the existing backend code and identify the real API endpoints, authentication mechanism, database models, payment logic and order-processing logic.
+
+Connect the new frontend to those existing APIs.
+
+Requirements:
+
+- Telegram authentication must work with our existing bot.
+- User profile must load from our server.
+- Wallet balance must come from our server.
+- Product catalog must come from our server.
+- Orders must be created through our server.
+- Order history must come from our server.
+- Order status must reflect actual backend data.
+- Top-up must use our existing payment/bot infrastructure.
+- Support links must point to our actual services.
+
+Do not invent endpoint URLs or response fields. Read the backend source and use the real API contracts.
+
+If an API feature does not exist, identify it clearly and explain what backend change is required. Do not pretend it works.
+
+5. CLOUDFLARE WORKER AND API INTEGRATION
+
+Preserve our existing Cloudflare Worker architecture.
+
+Requirements:
+
+- Keep the existing production domain.
+- Preserve existing API proxy routes.
+- Preserve backend connectivity.
+- Keep authentication secure.
+- Handle CORS correctly.
+- Handle API errors correctly.
+- Handle expired sessions.
+- Avoid exposing private API keys or server secrets in frontend code.
+- Do not break existing backend routes.
+
+The frontend must communicate with our existing server through the correct Worker/API configuration.
+
+6. REAL FUNCTIONALITY
+
+Every interactive element must actually work.
+
+Implement:
+
+- Search and filtering.
+- Game selection.
+- Product/package selection.
+- Checkout modal/page.
+- Recipient ID validation.
+- Server-side price validation.
+- Server-side wallet balance validation.
+- Order creation.
+- Duplicate-order protection.
+- Order history.
+- Order status updates.
+- Telegram login.
+- Logout.
+- Language switching.
+- Theme switching.
+- Responsive navigation.
+- Loading states.
+- Empty states.
+- Error messages.
+- Success notifications.
+
+Never simulate a successful purchase.
+
+Never change the wallet balance only in frontend JavaScript.
+
+The backend must remain responsible for financial calculations and order validation.
+
+7. LANGUAGES
+
+Support:
+
+- Tajik (Tajik Cyrillic) — default language.
+- Russian.
+- English.
+
+All navigation, buttons, forms, notifications and error messages must have translations.
+
+8. RESPONSIVE DESIGN
+
+The website must work correctly on:
+
+- Android phones.
+- iPhones.
+- Tablets.
+- Desktop browsers.
+
+Mobile design is especially important.
+
+No horizontal overflow, broken cards, clipped buttons or overlapping navigation.
+
+Preserve the original ZIP's mobile layout.
+
+9. CODE QUALITY
+
+Use the existing project's compatible architecture wherever possible.
+
+Do not unnecessarily rewrite or delete working backend code.
+
+Requirements:
+
+- Clean and maintainable source code.
+- Reusable components.
+- Proper file organization.
+- No duplicated implementations.
+- No broken imports.
+- No missing assets.
+- No placeholder functionality.
+- No hardcoded fake products or balances.
+- No console errors.
+- No JavaScript syntax errors.
+
+If the ZIP uses React, TypeScript, Vite or another framework, inspect whether it can be integrated with the current project. Choose the safest compatible implementation without breaking the existing server.
+
+10. TESTING — REQUIRED
+
+Before delivering the project:
+
+1. Inspect all original ZIP files.
+2. Inspect all existing website files.
+3. Inspect backend API routes and models.
+4. Map every frontend feature to its actual backend endpoint.
+5. Implement the complete design.
+6. Run the available build process.
+7. Fix all compilation and syntax errors.
+8. Test all API integrations.
+9. Test Telegram authentication configuration.
+10. Test the complete order flow where the required test environment is available.
+11. Test mobile responsiveness.
+12. Check that all original assets load correctly.
+
+Do not claim a feature works unless it has actually been tested.
+
+11. FINAL DELIVERY
+
+I need the COMPLETE project source code.
+
+Deliver:
+
+- Full updated project ZIP.
+- All source files.
+- All original design assets.
+- All SVG icons.
+- All images and fonts.
+- Updated frontend.
+- Any required backend changes, clearly separated.
+- Cloudflare Worker configuration changes, if required.
+- Installation and deployment instructions.
+- A list of actual API endpoints used.
+- A list of features tested and any remaining limitations.
+
+Do not send only screenshots, previews, snippets or a partial implementation.
+
+Do not remove files simply to make the project smaller.
+
+12. STRICT FINAL RULES
+
+- Original ZIP design is the source of truth.
+- Our TAJ DONATOR logo must remain our own.
+- Original ZIP icons must be used, not emojis.
+- Our existing server and backend APIs must be used.
+- Existing working backend functionality must not be broken.
+- Every visible button must have a real action.
+- No fake payment or fake balance.
+- No demo-only implementation.
+- No unfinished pages.
+- No missing assets.
+
+FIRST inspect the ZIP, website repository and backend. THEN implement the complete solution.
+
+If something is unclear, inspect the source code instead of guessing.
+
+The final result must be a complete, functional TAJ DONATOR website, faithfully matching the original ZIP design and connected to our real server.

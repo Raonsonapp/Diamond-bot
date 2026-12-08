@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @font-face {
+      font-family: Cinzel;
+      src: url("fonts/Cinzel-Bold.ttf") format("truetype");
+      font-weight: 400 800;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: DejaVu;
+      src: url("file:///usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") format("truetype");
+      font-weight: 400;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #0B0F12;
+    }
+    body {
+      position: relative;
+      color: #F2EEE6;
+    }
+    .field {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 62% 58% at 50% 46%, rgba(214, 164, 74, 0.20), rgba(214, 164, 74, 0) 68%),
+        radial-gradient(ellipse 30% 22% at 50% 78%, rgba(242, 238, 230, 0.05), transparent 70%);
+    }
+    .arch {
+      position: absolute;
+      left: 50%;
+      top: 46px;
+      width: 560px;
+      height: 520px;
+      transform: translateX(-50%);
+      opacity: 0.55;
+    }
+    .frame {
+      position: absolute;
+      inset: 26px;
+      border: 1px solid rgba(214, 164, 74, 0.42);
+    }
+    .frame-inner {
+      position: absolute;
+      inset: 34px;
+      border: 1px solid rgba(214, 164, 74, 0.16);
+    }
+    .tick {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #D6A44A;
+    }
+    .tick.tl { top: 22px; left: 22px; }
+    .tick.tr { top: 22px; right: 22px; }
+    .tick.bl { bottom: 22px; left: 22px; }
+    .tick.br { bottom: 22px; right: 22px; }
+    .lockup {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      padding-bottom: 8px;
+    }
+    .eyebrow {
+      font-family: DejaVu, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.46em;
+      color: #D6A44A;
+      margin: 0 0 22px 0.46em;
+    }
+    .taj {
+      font-family: Cinzel, "Liberation Serif", serif;
+      font-weight: 700;
+      font-size: 132px;
+      line-height: 0.82;
+      letter-spacing: 0.14em;
+      color: #F2EEE6;
+      margin-left: 0.14em;
+    }
+    .donator {
+      font-family: Cinzel, "Liberation Serif", serif;
+      font-weight: 700;
+      font-size: 34px;
+      line-height: 1;
+      letter-spacing: 0.42em;
+      color: #D6A44A;
+      margin: 18px 0 0 0.42em;
+    }
+    .rule {
+      width: 220px;
+      height: 1px;
+      margin: 26px 0 16px;
+      background: linear-gradient(90deg, transparent, #D6A44A 20%, #D6A44A 80%, transparent);
+    }
+    .tag {
+      font-family: DejaVu, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.38em;
+      color: #F2EEE6;
+      margin-left: 0.38em;
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body>
+  <div class="field"></div>
+  <svg class="arch" viewBox="0 0 560 520" fill="none" aria-hidden="true">
+    <path d="M70 500 V250 C70 110 160 48 280 48 C400 48 490 110 490 250 V500" stroke="#D6A44A" stroke-width="1.25" opacity="0.55"/>
+    <path d="M108 500 V262 C108 142 182 86 280 86 C378 86 452 142 452 262 V500" stroke="#D6A44A" stroke-width="1.25" opacity="0.28"/>
+    <circle cx="280" cy="196" r="3" fill="#D6A44A" opacity="0.8"/>
+  </svg>
+  <div class="frame"></div>
+  <div class="frame-inner"></div>
+  <i class="tick tl"></i>
+  <i class="tick tr"></i>
+  <i class="tick bl"></i>
+  <i class="tick br"></i>
+  <div class="lockup">
+    <div class="eyebrow">ТОҶИКИСТОН</div>
+    <div class="taj">TAJ</div>
+    <div class="donator">DONATOR</div>
+    <div class="rule"></div>
+    <div class="tag">ДОНАТИ БОЗИҲО</div>
+  </div>
+</body>
+</html>
