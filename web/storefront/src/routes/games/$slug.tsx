@@ -61,7 +61,7 @@ function GamePage() {
             <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="absolute inset-0 size-full object-cover opacity-95" />
           ) : null}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/55 via-bg/20 to-bg/5" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,181,71,0.10),transparent_58%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,181,71,0.20),transparent_58%)]" />
           <div className="relative flex items-center gap-4">
             <GameMark slug={game.slug} />
             <div className="min-w-0">
