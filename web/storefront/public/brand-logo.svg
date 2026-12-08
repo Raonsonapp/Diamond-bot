@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+<title id="t">TAJ DONATOR</title>
+<defs>
+ <radialGradient id="b" cx="50%" cy="38%" r="70%"><stop stop-color="#6c2500"/><stop offset=".62" stop-color="#2a0d00"/><stop offset="1" stop-color="#100600"/></radialGradient>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8bb"/><stop offset=".28" stop-color="#ffbd27"/><stop offset=".55" stop-color="#fff2a0"/><stop offset=".78" stop-color="#e77a00"/><stop offset="1" stop-color="#fff0a0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="256" cy="256" r="244" fill="url(#b)" stroke="url(#g)" stroke-width="10" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="225" fill="none" stroke="#ffb52a" stroke-width="3" opacity=".8"/>
+<path d="M145 155 170 90 220 135 256 55 292 135 342 90 367 155 350 190 162 190Z" fill="url(#g)" stroke="#fff0a0" stroke-width="5" stroke-linejoin="round"/>
+<path d="M185 177 327 177" stroke="#7a3000" stroke-width="8"/>
+<text x="256" y="275" fill="url(#g)" stroke="#8a3900" stroke-width="3" paint-order="stroke" font-family="Arial,sans-serif" font-size="92" font-weight="900" text-anchor="middle" font-style="italic">TAJ</text>
+<text x="256" y="355" fill="url(#g)" stroke="#8a3900" stroke-width="3" paint-order="stroke" font-family="Arial,sans-serif" font-size="62" font-weight="900" text-anchor="middle" font-style="italic">DONATOR</text>
+<path d="M105 388 Q256 435 407 388" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round"/>
+<path d="m256 410 32 37-32 42-32-42z" fill="url(#g)" stroke="#fff0a0" stroke-width="4"/>
+</svg>
