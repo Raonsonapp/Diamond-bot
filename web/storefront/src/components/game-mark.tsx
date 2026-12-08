@@ -8,13 +8,13 @@ const LOGOS: Record<string, string> = {
 };
 
 export function GameMark({ slug, size = "md" }: { slug: string; size?: "sm" | "md" | "lg" }) {
-  const box = size === "lg" ? "size-[4.5rem]" : size === "sm" ? "size-14" : "size-16";
+  const box = size === "lg" ? "size-20" : size === "sm" ? "size-[4.25rem]" : "size-[4.75rem]";
   return (
-    <span className={`glass-mark grid shrink-0 place-items-center overflow-hidden ${box}`} aria-hidden="true">
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-2xl ${box}`} aria-hidden="true">
       {LOGOS[slug] ? (
-        <img src={LOGOS[slug]} alt="" loading="lazy" className="size-full object-contain p-1.5" />
+        <img src={LOGOS[slug]} alt="" loading="lazy" className="size-full rounded-2xl object-cover" />
       ) : (
-        <span className="font-display text-lg font-black text-gold">{slug.slice(0, 3).toUpperCase()}</span>
+        <span className="grid size-full place-items-center rounded-2xl bg-raised font-display text-lg font-black text-gold">{slug.slice(0, 3).toUpperCase()}</span>
       )}
     </span>
   );
