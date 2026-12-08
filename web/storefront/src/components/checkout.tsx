@@ -199,7 +199,11 @@ export function Checkout({ game }: { game: Game }) {
               }}
               className={`glass-card relative min-h-40 overflow-hidden p-4 text-left ${selected ? "shadow-card-hover" : ""}`}
             >
-              <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_0%,rgba(255,179,71,0.22),transparent_50%)]" />
+              {game.slug === "freefire" ? (
+                <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />
+              ) : null}
+              <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-bg/75 via-bg/60 to-bg/85" />
+              <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(53,229,139,0.18),transparent_58%)]" />
               {item.tag ? (
                 <span className="absolute top-3 right-3 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-ink">
                   {item.tag === "best" ? t(lang, "deal") : t(lang, "hit")}
