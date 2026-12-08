@@ -58,7 +58,6 @@ HOP_BY_HOP = {
 
 shop_bot = None
 verification_bot = None
-legacy_bot = None
 shop_task = None
 verification_task = None
 legacy_task = None
@@ -105,10 +104,10 @@ async def run_legacy_redirect_bot(token: str) -> None:
             )
         ]])
         await message.answer(
-            "📢 <b>Боти мо нав шуд!</b>\\n\\n"
+            "📢 <b>Боти мо нав шуд!</b>\n\n"
             "Барои истифодаи хизматрасониҳои TAJ DONATOR, "
-            "фармоиш ва пардохт ба боти нави расмии мо гузаред:\\n\\n"
-            "👉 @TAJ_DONATOR_BOT\\n\\n"
+            "фармоиш ва пардохт ба боти нави расмии мо гузаред:\n\n"
+            "👉 @TAJ_DONATOR_BOT\n\n"
             "Боти навро аз тугмаи зер кушоед.",
             reply_markup=keyboard,
         )
@@ -128,7 +127,7 @@ async def run_legacy_redirect_bot(token: str) -> None:
         await bot.session.close()
 
 async def _startup():
-    global shop_bot, verification_bot, legacy_bot, shop_task, verification_task, legacy_task, startup_complete, startup_stage
+    global shop_bot, verification_bot, shop_task, verification_task, legacy_task, startup_complete, startup_stage
 
     startup_stage = "checking_secrets"
     log.info("Startup stage: checking required secrets")
@@ -158,7 +157,6 @@ async def _startup():
             token=config.verification_bot_token,
             default=DefaultBotProperties(parse_mode=ParseMode.HTML),
         )
-        legacy_bot = Bot(token=os.getenv("LEGACY_BOT_TOKEN", "").strip())
 
         startup_stage = "database_initialization"
         log.info("Startup stage: initializing database (60s limit)")
@@ -230,7 +228,7 @@ async def _startup():
 
 
 async def _shutdown():
-    global shop_bot, verification_bot, legacy_bot, shop_task, verification_task, legacy_task
+    global shop_bot, verification_bot, shop_task, verification_task, legacy_task
     global backend_runner, startup_complete
 
     startup_complete = False
@@ -250,9 +248,6 @@ async def _shutdown():
     if backend_runner is not None:
         await backend_runner.cleanup()
         backend_runner = None
-    if legacy_bot is not None:
-        await legacy_bot.session.close()
-        legacy_bot = None
     if verification_bot is not None:
         await verification_bot.session.close()
         verification_bot = None
