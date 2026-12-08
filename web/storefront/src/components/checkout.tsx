@@ -149,205 +149,129 @@ export function Checkout({ game }: { game: Game }) {
   }
 
   return (
-    <section className="mt-4">
+    <section className="mt-4 space-y-4">
       <div className="grid grid-cols-3 gap-2">
         {steps.map((step) => (
           <button
             type="button"
             key={step.n}
-            onClick={() => { if (step.n === "1") setActiveStep(1); else if (step.n === "2") setActiveStep(2); else if (nickname) setActiveStep(3); }}
-            disabled={step.n === "3" && !nickname}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold ${
-              step.on ? "bg-gold text-ink" : "bg-raised text-muted"
-            }`}
-          >
-            <span>{step.n}</span>
-            {step.label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-        {filters.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setKind(item.id)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-              kind === item.id ? "bg-raised text-fg" : "bg-surface text-muted"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 flex items-end justify-between">
-        <h2 className="font-display text-2xl font-semibold">{kind === "level" ? t(lang, "filterLevel") : t(lang, "products")}</h2>
-        <p className="text-sm text-muted">
-          {visible.length} {t(lang, "pieces")}
-        </p>
-      </div>
-      {visible.length === 0 ? <p className="mt-4 text-sm text-muted">{t(lang, "filterEmpty")}</p> : null}
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        {visible.map((item) => {
-          const selected = item.id === packId;
-          return (
-            <div
-              key={item.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                setPackId(item.id);
-                setError("");
-                setActiveStep(2);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") { setPackId(item.id); setActiveStep(2); }
-              }}
-              className={`glass-card relative min-h-40 overflow-hidden p-4 text-left ${selected ? "shadow-card-hover" : ""}`}
-            >
-              {game.slug === "freefire" ? (
-                <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-55" />
-              ) : null}
-              <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-bg/42 via-bg/24 to-bg/38" />
-              <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,181,71,0.18),transparent_58%)]" />
-              {item.tag ? (
-                <span className="absolute top-3 right-3 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-ink">
-                  {item.tag === "best" ? t(lang, "deal") : t(lang, "hit")}
-                </span>
-              ) : null}
-              <span className="relative block font-display text-3xl font-semibold tabular-nums">{item.kind === "level" ? `Level ${item.amount}` : item.amount}</span>
-              <span className="relative block text-xs text-muted">{item.kind === "level" ? game.name : item.unit}</span>
-              <span className="relative mt-6 block pr-12 text-sm font-semibold tabular-nums">{money(item.price)} TJS</span>
-              <button
-                type="button"
-                aria-label={t(lang, "tabCart")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setPackId(item.id);
-                  setActiveStep(2);
-                  addCart({
-                    id: item.id,
-                    gameSlug: game.slug,
-                    gameName: game.name,
-                    label: `${item.amount} ${item.unit}`,
-                    price: item.price,
-                  });
-                  setNote(t(lang, "cartAdded"));
-                }}
-                className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-gold text-ink"
-              >
-                <ShoppingCart className="size-5" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      {note ? <p className="mt-3 text-sm font-semibold text-gold">{note}</p> : null}
-
-      <div className="glass-card mt-4 p-5">
-      <label className="mt-5 block text-sm font-medium" htmlFor="player">
-        {game.needsLogin ? t(lang, "playerLogin") : t(lang, "playerId")}
-      </label>
-      <input
-        id="player"
-        value={playerId}
-        onChange={(event) => {
-          setPlayerId(event.target.value);
-          setNickname("");
-          setCheckedFor("");
-          setActiveStep(2);
-        }}
-        autoComplete="off"
-        className="mt-2 min-h-12 w-full rounded-xl border border-line bg-bg px-3 text-fg"
-      />
-
-      {game.needsZone ? (
-        <>
-          <label className="mt-4 block text-sm font-medium" htmlFor="zone">
-            {t(lang, "zone")}
-          </label>
-          <input
-            id="zone"
-            value={zone}
-            inputMode="numeric"
-            onChange={(event) => {
-              setZone(event.target.value);
-              setNickname("");
-              setCheckedFor("");
-              setActiveStep(2);
+            onClick={() => {
+              if (step.n === "1") setActiveStep(1);
+              if (step.n === "2" && pack) setActiveStep(2);
+              if (step.n === "3" && nickname && checkedFor === `${playerId}|${zone}|${server}`) setActiveStep(3);
             }}
-            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-bg px-3"
-          />
-        </>
-      ) : null}
-
-      {game.servers ? (
-        <>
-          <label className="mt-4 block text-sm font-medium" htmlFor="server">
-            {t(lang, "server")}
-          </label>
-          <select
-            id="server"
-            value={server}
-            onChange={(event) => setServer(event.target.value)}
-            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-bg px-3"
+            disabled={(step.n === "2" && !pack) || (step.n === "3" && !nickname)}
+            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-gold/70 bg-gold text-ink shadow-[0_0_22px_rgba(255,181,71,.22)]" : "text-muted"} disabled:opacity-40`}
           >
-            {game.servers.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={checkNick}
-        disabled={busy}
-        className="mt-4 min-h-12 w-full rounded-2xl bg-raised font-semibold disabled:opacity-60"
-      >
-        {busy ? t(lang, "checking") : t(lang, "check")}
-      </button>
-      {nickname ? (
-        <p className="mt-3 rounded-xl bg-bg px-3 py-3 text-sm">
-          <span className="text-muted">{t(lang, "found")}: </span>
-          <span className="font-semibold">{nickname}</span>
-          <span className="text-muted"> · {t(lang, "sample")}</span>
-        </p>
-      ) : null}
-
-      <p className="mt-5 text-sm font-medium">{t(lang, "payWith")}</p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {METHODS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setMethod(item)}
-            className={`min-h-11 rounded-xl text-sm font-semibold ${
-              method === item ? "bg-gold text-ink" : "bg-raised text-fg"
-            }`}
-          >
-            {t(lang, item)}
+            <span>{step.n}</span>{step.label}
           </button>
         ))}
       </div>
 
-      {error ? (
-        <p className="mt-3 text-sm text-danger">
-          {error}{" "}
-          {error === t(lang, "lowBalance") ? (
-            <Link to="/balance" className="font-semibold text-gold">
-              {t(lang, "topup")}
-            </Link>
-          ) : null}
-        </p>
+      {activeStep === 1 ? (
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {filters.map((item) => (
+              <button key={item.id} type="button" onClick={() => setKind(item.id)}
+                className={`glass-chip shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${kind === item.id ? "border-gold/60 text-gold" : "text-muted"}`}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-end justify-between">
+            <h2 className="font-display text-2xl font-semibold">{kind === "level" ? t(lang, "filterLevel") : t(lang, "products")}</h2>
+            <p className="text-sm text-muted">{visible.length} {t(lang, "pieces")}</p>
+          </div>
+          {visible.length === 0 ? <p className="text-sm text-muted">{t(lang, "filterEmpty")}</p> : null}
+          <div className="grid grid-cols-2 gap-3">
+            {visible.map((item) => {
+              const selected = item.id === packId;
+              return (
+                <button key={item.id} type="button"
+                  onClick={() => { setPackId(item.id); setError(""); setActiveStep(2); }}
+                  className={`glass-card relative min-h-40 overflow-hidden p-4 text-left ${selected ? "border-gold/70 shadow-card-hover" : ""}`}>
+                  {game.slug === "freefire" ? <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-65" /> : null}
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-bg/35 via-bg/20 to-bg/35" />
+                  {item.tag ? <span className="absolute top-3 right-3 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-ink">{item.tag === "best" ? t(lang, "deal") : t(lang, "hit")}</span> : null}
+                  <span className="relative block font-display text-3xl font-bold tabular-nums">{item.kind === "level" ? `Level ${item.amount}` : item.amount}</span>
+                  <span className="relative block text-xs text-muted">{item.kind === "level" ? game.name : item.unit}</span>
+                  <span className="relative mt-6 block text-sm font-bold tabular-nums">{money(item.price)} TJS</span>
+                  <span className="relative mt-2 inline-flex rounded-full bg-gold px-3 py-1 text-xs font-bold text-ink">{selected ? t(lang, "stepId") : t(lang, "checkout")}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : null}
 
-      <button type="button" onClick={() => void confirm()} className="mt-4 min-h-12 w-full rounded-full bg-gold font-semibold text-ink">
-        {t(lang, "confirm")}
-      </button>
-      </div>
+      {activeStep === 2 ? (
+        <div className="glass-card relative overflow-hidden p-4 sm:p-5">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,181,71,.16),transparent_55%)]" />
+          <div className="relative">
+            {pack ? <div className="mb-4 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.06] p-3 backdrop-blur-xl">
+              <div><p className="text-xs text-muted">{game.name}</p><p className="font-semibold">{pack.amount} {pack.unit}</p></div>
+              <p className="text-lg font-bold text-gold">{money(pack.price)} TJS</p>
+            </div> : null}
+            <h2 className="font-display text-xl font-semibold">{game.needsLogin ? t(lang, "playerLogin") : t(lang, "playerId")}</h2>
+            <p className="mt-1 text-sm text-muted">{t(lang, "idHint")}</p>
+            <label className="mt-4 block text-sm font-semibold" htmlFor="player">{game.needsLogin ? t(lang, "playerLogin") : t(lang, "playerId")}</label>
+            <input id="player" value={playerId} onChange={(event) => { setPlayerId(event.target.value); setNickname(""); setCheckedFor(""); }}
+              autoComplete="off" placeholder={game.needsLogin ? "PlayerName" : "1234567890"}
+              className="glass-chip mt-2 min-h-14 w-full rounded-2xl px-4 text-base font-semibold text-fg outline-none focus:border-gold" />
+            {game.needsZone ? <>
+              <label className="mt-4 block text-sm font-semibold" htmlFor="zone">{t(lang, "zone")}</label>
+              <input id="zone" value={zone} inputMode="numeric" onChange={(event) => { setZone(event.target.value); setNickname(""); setCheckedFor(""); }}
+                className="glass-chip mt-2 min-h-14 w-full rounded-2xl px-4 text-fg" />
+            </> : null}
+            {game.servers ? <>
+              <label className="mt-4 block text-sm font-semibold" htmlFor="server">{t(lang, "server")}</label>
+              <select id="server" value={server} onChange={(event) => { setServer(event.target.value); setNickname(""); setCheckedFor(""); }}
+                className="glass-chip mt-2 min-h-14 w-full rounded-2xl px-4 text-fg">
+                {game.servers.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </> : null}
+            <button type="button" onClick={checkNick} disabled={busy || !playerId.trim()}
+              className="mt-4 min-h-14 w-full rounded-2xl border border-gold/50 bg-gradient-to-r from-amber-300 to-orange-400 font-bold text-ink shadow-[0_8px_28px_rgba(255,181,71,.18)] disabled:opacity-50">
+              {busy ? t(lang, "checking") : t(lang, "check")}
+            </button>
+            {nickname ? <div className="mt-4 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4 backdrop-blur-xl">
+              <p className="text-xs font-semibold text-emerald-300">{t(lang, "found")}</p>
+              <p className="mt-1 text-lg font-bold">{nickname}</p>
+              <p className="mt-1 text-xs text-muted">{playerId} · {t(lang, "sample")}</p>
+            </div> : null}
+            {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setActiveStep(1)} className="glass-chip min-h-12 flex-1 rounded-xl font-semibold">{t(lang, "back")}</button>
+              <button type="button" disabled={!nickname || checkedFor !== `${playerId}|${zone}|${server}`}
+                onClick={() => { setError(""); setActiveStep(3); }}
+                className="min-h-12 flex-1 rounded-xl bg-gold font-bold text-ink disabled:opacity-40">{t(lang, "stepBuy")}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {activeStep === 3 ? (
+        <div className="glass-card p-4 sm:p-5">
+          <h2 className="font-display text-xl font-semibold">{t(lang, "stepBuy")}</h2>
+          <div className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-white/[.05] p-4">
+            <div className="flex justify-between gap-3"><span className="text-muted">{game.name}</span><strong>{pack?.amount} {pack?.unit}</strong></div>
+            <div className="flex justify-between gap-3"><span className="text-muted">{t(lang, "found")}</span><strong>{nickname}</strong></div>
+            <div className="flex justify-between gap-3"><span className="text-muted">{t(lang, "playerId")}</span><strong>{playerId}</strong></div>
+            <div className="flex justify-between gap-3 border-t border-white/10 pt-3"><span className="font-semibold">{t(lang, "somoni")}</span><strong className="text-xl text-gold">{pack ? money(pack.price) : "—"} TJS</strong></div>
+          </div>
+          <p className="mt-4 text-sm font-semibold">{t(lang, "payWith")}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {METHODS.map((item) => <button key={item} type="button" onClick={() => setMethod(item)}
+              className={`glass-chip min-h-12 rounded-xl text-sm font-semibold ${method === item ? "border-gold bg-gold/15 text-gold" : "text-fg"}`}>{t(lang, item)}</button>)}
+          </div>
+          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => setActiveStep(2)} className="glass-chip min-h-12 flex-1 rounded-xl font-semibold">{t(lang, "back")}</button>
+            <button type="button" onClick={() => void confirm()} className="min-h-12 flex-1 rounded-xl bg-gold font-bold text-ink">{t(lang, "confirm")}</button>
+          </div>
+        </div>
+      ) : null}
+      {note ? <p className="text-sm font-semibold text-gold">{note}</p> : null}
     </section>
   );
 }
