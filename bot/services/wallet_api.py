@@ -294,6 +294,40 @@ async def api_me(request: web.Request) -> web.Response:
         })
 
 
+_PLAYER_VALIDATE_ATTEMPTS: dict[str, list[float]] = {}
+
+async def api_validate_player(request: web.Request) -> web.Response:
+    """Public, rate-limited player lookup using the same FazerCards helper as the bot."""
+    try:
+        body = await request.json()
+        game = str(body.get("game", "")).strip().lower()
+        player_id = str(body.get("player_id", "")).strip()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if game not in {"freefire", "ffid"}:
+        return web.json_response({"error": "validation_not_supported", "message": "Санҷиши ин бозӣ ҳоло дастгирӣ намешавад."}, status=422)
+    if not player_id.isdigit() or not 5 <= len(player_id) <= 16:
+        return web.json_response({"error": "invalid_player_id"}, status=400)
+    ip = request.headers.get("CF-Connecting-IP", request.remote or "unknown")
+    now = time.time()
+    attempts = [stamp for stamp in _PLAYER_VALIDATE_ATTEMPTS.get(ip, []) if now - stamp < 60]
+    if len(attempts) >= 12:
+        _PLAYER_VALIDATE_ATTEMPTS[ip] = attempts
+        return web.json_response({"error": "rate_limited"}, status=429)
+    attempts.append(now)
+    _PLAYER_VALIDATE_ATTEMPTS[ip] = attempts
+    try:
+        from bot.handlers.customer import _try_validate_player_id
+        result = await _try_validate_player_id("free_fire", player_id)
+    except Exception:
+        log.exception("FazerCards player validation failed")
+        return web.json_response({"error": "provider_unavailable"}, status=503)
+    if not result or result.get("unavailable"):
+        return web.json_response({"error": "provider_unavailable", "message": "Хизматрасонии санҷиши никнейм ҳоло дастнорас аст."}, status=503)
+    if result.get("valid") is not True:
+        return web.json_response({"error": "player_not_found", "message": "ID тасдиқ нашуд. ID-ро санҷед."}, status=404)
+    return web.json_response({"valid": True, "player_name": result.get("player_name"), "region": result.get("region"), "game": game})
+
 async def api_products(request: web.Request) -> web.Response:
     # Product names, quantities and public retail prices are storefront data.
     # Keep the catalog readable before Telegram sign-in; wallet and orders
@@ -713,6 +747,7 @@ def register_wallet_api(app: web.Application, bot) -> None:
     app.router.add_get("/api/v1/wallet/topups", api_wallet_topups)
     app.router.add_post("/api/v1/wallet/topups", api_wallet_topup_create)
     app.router.add_post("/api/v1/wallet/topups/{request_id}/proof", api_wallet_topup_proof)
+    app.router.add_post("/api/v1/player/validate", api_validate_player)
     app.router.add_get("/api/v1/products", api_products)
     app.router.add_post("/api/v1/orders", api_create_order)
     app.router.add_get("/api/v1/orders", api_orders)
