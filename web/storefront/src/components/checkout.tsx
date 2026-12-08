@@ -49,10 +49,13 @@ export function Checkout({ game }: { game: Game }) {
     { id: "pass" as const, label: t(lang, "filterPass") },
     { id: "level" as const, label: t(lang, "filterLevel") },
   ];
+  const playerSnapshot = `${playerId.trim()}|${zone.trim()}|${server}`;
+  const stepOneDone = Boolean(pack) && activeStep > 1;
+  const stepTwoDone = Boolean(nickname) && checkedFor === playerSnapshot && activeStep > 2;
   const steps = [
-    { n: "1", label: t(lang, "stepPack"), on: activeStep === 1 },
-    { n: "2", label: t(lang, "stepId"), on: activeStep === 2 },
-    { n: "3", label: t(lang, "stepBuy"), on: activeStep === 3 },
+    { n: "1", label: t(lang, "stepPack"), on: activeStep === 1, done: stepOneDone },
+    { n: "2", label: t(lang, "stepId"), on: activeStep === 2, done: stepTwoDone },
+    { n: "3", label: t(lang, "stepBuy"), on: activeStep === 3, done: false },
   ];
 
   async function checkNick() {
@@ -188,9 +191,9 @@ export function Checkout({ game }: { game: Game }) {
               if (step.n === "3" && nickname && checkedFor === `${playerId}|${zone}|${server}`) setActiveStep(3);
             }}
             disabled={(step.n === "2" && !pack) || (step.n === "3" && !nickname)}
-            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-gold/70 bg-gold text-ink shadow-[0_0_22px_rgba(255,181,71,.22)]" : step.n === "1" && activeStep > 1 ? "border-[#70452b] bg-[#4a2d1d] text-[#f4d7bd]" : "text-muted"} disabled:opacity-40`}
+            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-emerald-300/70 bg-emerald-400 text-[#04130b] shadow-[0_0_22px_rgba(53,229,139,.22)]" : step.done ? "border-[#70452b] bg-[#4a2d1d] text-[#f4d7bd] shadow-inner" : "text-muted"} disabled:opacity-40`}
           >
-            <span>{step.n}</span>{step.label}
+            <span className={`grid size-6 place-items-center rounded-full text-xs font-black ${step.done ? "bg-[#70452b] text-[#fff0df]" : step.on ? "bg-[#04130b]/10 text-[#04130b]" : "bg-white/10"}`}>{step.done ? "✓" : step.n}</span>{step.label}
           </button>
         ))}
       </div>
@@ -218,7 +221,7 @@ export function Checkout({ game }: { game: Game }) {
                   onClick={() => { setPackId(item.id); setError(""); setActiveStep(2); }}
                   className={`glass-card relative min-h-40 overflow-hidden p-4 text-left ${selected ? "border-gold/70 shadow-card-hover" : ""}`}>
                   {game.slug === "freefire" ? <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-65" /> : null}
-                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-bg/35 via-bg/20 to-bg/35" />
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#04130b]/85 via-[#04130b]/60 to-[#04130b]/90" />
                   {item.tag ? <span className="absolute top-3 right-3 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-ink">{item.tag === "best" ? t(lang, "deal") : t(lang, "hit")}</span> : null}
                   <span className="relative block font-display text-3xl font-bold tabular-nums">{item.kind === "level" ? `Level ${item.amount}` : item.amount}</span>
                   <span className="relative block text-xs text-muted">{item.kind === "level" ? game.name : item.unit}</span>
