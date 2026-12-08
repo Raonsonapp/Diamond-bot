@@ -18,17 +18,17 @@
 }
 
 [data-theme="light"] {
-  --color-bg: #eff8f1;
-  --color-surface: rgba(255,255,255,.78);
-  --color-raised: #e1f0e5;
+  --color-bg: #fff7ef;
+  --color-surface: rgba(255,248,240,.82);
+  --color-raised: #f2e2d2;
   --color-fg: #2a190f;
-  --color-muted: #5c7565;
-  --color-gold: #159b59;
-  --color-ink: #f4fff8;
-  --color-line: rgba(28,125,73,.18);
+  --color-muted: #806b59;
+  --color-gold: #b96c25;
+  --color-ink: #fff8f0;
+  --color-line: rgba(160,95,45,.20);
   --color-danger: #bd344d;
-  --shadow-card: 0 10px 30px rgba(25,80,48,.09), inset 0 1px 0 rgba(255,255,255,.8);
-  --shadow-card-hover: 0 0 0 1px rgba(21,155,89,.42), 0 12px 28px rgba(21,155,89,.12);
+  --shadow-card: 0 10px 30px rgba(100,60,30,.10), inset 0 1px 0 rgba(255,255,255,.8);
+  --shadow-card-hover: 0 0 0 1px rgba(185,108,37,.42), 0 12px 28px rgba(185,108,37,.12);
   color-scheme: light;
 }
 
