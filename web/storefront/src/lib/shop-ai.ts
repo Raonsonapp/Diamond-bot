@@ -66,27 +66,48 @@ export const askShop = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const last = data.messages.filter((row) => row.role === "user").at(-1);
     if (!last || last.content.trim().length < 2) return { ok: false as const, error: "short" };
-    const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "down" };
-    const res = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "grok-4.5",
-        max_tokens: 180,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are the TAJ DONATOR helper for a family-friendly game top-up shop. Reply in the same language as the user (Tajik, Russian, English, or Uzbek), in 2-4 short sentences. Facts: this preview does not charge a bank card. The real server is the Hugging Face space https://mahmadmurodov-ff-margedar-bot.hf.space . If that space shows a runtime error about a PostgreSQL bot lock, tell the user to Restart the Space and stop any other copy of the bot (including Render). Real orders and wallet are only after Telegram login on that server or in the bot https://t.me/FF_MARGEDAR_BOT . Channel https://t.me/TAJ_DONATOR . Reviews https://t.me/OTZIV_TAJ_DONATOR . Instagram https://www.instagram.com/taj.donator . Never ask for a password, card, or SMS code. If the question is not about this shop, the bot, orders, or games, politely refuse. Stay appropriate for children.",
-          },
-          ...data.messages,
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false as const, error: "down" };
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = body.choices?.[0]?.message?.content?.trim() ?? "";
-    if (!text) return { ok: false as const, error: "down" };
-    return { ok: true as const, text };
+    const system = "You are the TAJ DONATOR shop assistant. Reply in the user's language (Tajik, Russian, English, or Uzbek), briefly and clearly. Help with Free Fire, PUBG, Mobile Legends, Telegram Stars/Premium, top-ups, orders and balance. Explain: open Balance, choose an amount and payment method, then follow the official payment instructions; never claim a payment is completed unless confirmed. To donate: choose a game, select a package, enter the player ID, check the nickname, and follow checkout. Never ask for passwords, bank-card numbers, or SMS codes. This website's demo/local balance is not proof of real payment. Official bot: https://t.me/FF_MARGEDAR_BOT . Channel: https://t.me/TAJ_DONATOR . If unrelated, politely say you can only help with TAJ DONATOR. Keep replies child-safe.";
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: data.messages.map((row) => ({ role: row.role === "assistant" ? "model" : "user", parts: [{ text: row.content }] })),
+          generationConfig: { maxOutputTokens: 220, temperature: 0.35 },
+        }),
+      });
+      if (res.ok) {
+        const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+        const answer = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
+        if (answer) return { ok: true as const, text: answer };
+      }
+    }
+    const xaiKey = process.env.XAI_API_KEY;
+    if (xaiKey) {
+      const res = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${xaiKey}` },
+        body: JSON.stringify({ model: "grok-4.5", max_tokens: 220, messages: [{ role: "system", content: system }, ...data.messages] }),
+      });
+      if (res.ok) {
+        const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+        const answer = body.choices?.[0]?.message?.content?.trim() ?? "";
+        if (answer) return { ok: true as const, text: answer };
+      }
+    }
+    const q = last.content.toLowerCase();
+    const ru = /[а-яё]/i.test(last.content);
+    const en = /^[a-z0-9\s?!.,'-]+$/i.test(last.content);
+    const uz = /o'|sh|ch|g'|ў|қ/i.test(last.content);
+    const lang = ru ? "ru" : en ? "en" : uz ? "uz" : "tg";
+    const faq = [
+      { keys: ["баланс", "balance", "баланс", "пур", "пополн", "top up"], tg: "Барои пур кардани баланс ба саҳифаи «Баланс» гузаред, маблағро интихоб кунед ва усули пардохтро бинед. Пардохти воқеиро танҳо баъди тасдиқи расмӣ ҳисоб кунед.", ru: "Откройте «Баланс», выберите сумму и способ оплаты. Считайте пополнение завершённым только после официального подтверждения.", en: "Open Balance, choose an amount and payment method. Treat it as paid only after official confirmation.", uz: "Balans bo‘limini oching, summani va to‘lov usulini tanlang. Faqat rasmiy tasdiqdan keyin to‘langan deb hisoblang." },
+      { keys: ["донат", "free fire", "pubg", "бозӣ", "game", "купить", "харид"], tg: "Бозиро интихоб кунед, пакетро кушоед, ID-и бозигарро ворид карда никнеймро санҷед. Баъд қадамҳои фармоишро иҷро кунед; парол лозим нест.", ru: "Выберите игру и пакет, введите ID игрока и проверьте ник. Затем следуйте шагам заказа; пароль не нужен.", en: "Choose a game and package, enter the player ID, and verify the nickname. Then follow checkout; no password is needed.", uz: "O‘yin va paketni tanlang, player ID kiriting va nikni tekshiring. Keyin buyurtma bosqichlarini bajaring; parol kerak emas." },
+      { keys: ["telegram premium", "premium", "stars", "старс", "стар"], tg: "Дар бахши Telegram маҳсулоти Stars ва Premium-ро интихоб кунед, агар онҳо дар каталог нишон дода шаванд. Барои фармоиш ID-и Telegram лозим мешавад.", ru: "В разделе Telegram выберите Stars или Premium, если товар доступен в каталоге. Для заказа понадобится Telegram ID.", en: "Choose Stars or Premium in the Telegram section if the item is listed. A Telegram ID is needed for the order.", uz: "Telegram bo‘limida mavjud bo‘lsa Stars yoki Premium ni tanlang. Buyurtma uchun Telegram ID kerak." },
+    ];
+    const match = faq.find((item) => item.keys.some((key) => q.includes(key)));
+    if (match) return { ok: true as const, text: match[lang] };
+    return { ok: true as const, text: lang === "ru" ? "Я помогу с донатом, балансом, заказами и играми TAJ DONATOR. Напишите, что именно хотите сделать." : lang === "en" ? "I can help with TAJ DONATOR top-ups, balance, orders, and games. Tell me what you want to do." : lang === "uz" ? "TAJ DONATOR donatlari, balans, buyurtmalar va o‘yinlar bo‘yicha yordam beraman. Nima qilmoqchisiz?" : "Ман дар масъалаи донат, баланс, фармоишҳо ва бозиҳои TAJ DONATOR ёрӣ медиҳам. Саволатонро мушаххас нависед." };
   });
