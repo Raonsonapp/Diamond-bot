@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
 <title id="title">TAJ DONATOR</title>
-<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe7b4"/><stop offset=".48" stop-color="#d9a34e"/><stop offset="1" stop-color="#8a5927"/></linearGradient><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#302116"/><stop offset="1" stop-color="#100b08"/></linearGradient></defs>
-<rect x="5" y="5" width="118" height="118" rx="30" fill="url(#bg)" stroke="url(#gold)" stroke-width="3"/>
-<path d="M27 35h74M64 35v58" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
-<text x="64" y="88" fill="#ffe4aa" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" letter-spacing="-2">TJ</text>
-<path d="M31 104h66" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+<defs>
+ <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop stop-color="#123c20"/><stop offset="1" stop-color="#030a05"/></radialGradient>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c7ffd2"/><stop offset=".45" stop-color="#39ff62"/><stop offset="1" stop-color="#0aa735"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="4" y="4" width="120" height="120" rx="31" fill="url(#bg)" stroke="url(#neon)" stroke-width="3"/>
+<circle cx="64" cy="64" r="49" fill="none" stroke="#2bff5b" stroke-opacity=".28" stroke-width="1.5"/>
+<path d="M31 39h66M64 39v49" fill="none" stroke="url(#neon)" stroke-width="3" stroke-linecap="round"/>
+<path d="m49 25 7 8 8-11 8 11 7-8" fill="none" stroke="url(#neon)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="64" y="86" fill="#f1fff3" font-family="Arial,sans-serif" font-size="39" font-weight="900" text-anchor="middle" letter-spacing="-3">TJ</text>
+<path d="M33 101h62" stroke="url(#neon)" stroke-width="2.5" stroke-linecap="round"/>
+<path d="m64 94 4 7-4 7-4-7z" fill="url(#neon)" filter="url(#glow)"/>
 </svg>
