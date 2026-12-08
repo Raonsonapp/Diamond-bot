@@ -191,9 +191,9 @@ export function Checkout({ game }: { game: Game }) {
               if (step.n === "3" && nickname && checkedFor === `${playerId}|${zone}|${server}`) setActiveStep(3);
             }}
             disabled={(step.n === "2" && !pack) || (step.n === "3" && !nickname)}
-            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-emerald-300/70 bg-emerald-400 text-[#04130b] shadow-[0_0_22px_rgba(53,229,139,.22)]" : step.done ? "border-[#70452b] bg-[#4a2d1d] text-[#f4d7bd] shadow-inner" : "text-muted"} disabled:opacity-40`}
+            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-[#9a633b] bg-[#4a2d1d] text-[#f4d7bd] shadow-[0_0_22px_rgba(154,99,59,.20)]" : step.done ? "border-[#70452b] bg-[#4a2d1d] text-[#f4d7bd] shadow-inner" : "text-muted"} disabled:opacity-40`}
           >
-            <span className={`grid size-6 place-items-center rounded-full text-xs font-black ${step.done ? "bg-[#70452b] text-[#fff0df]" : step.on ? "bg-[#04130b]/10 text-[#04130b]" : "bg-white/10"}`}>{step.done ? "✓" : step.n}</span>{step.label}
+            <span className={`grid size-6 place-items-center rounded-full text-xs font-black ${step.done || step.on ? "bg-[#70452b] text-[#fff0df]" : "bg-white/10"}`}>{step.done ? "✓" : step.n}</span>{step.label}
           </button>
         ))}
       </div>
