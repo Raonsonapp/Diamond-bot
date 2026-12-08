@@ -620,6 +620,64 @@ async def api_order_status(request: web.Request) -> web.Response:
         })
 
 
+
+async def api_profile_update(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        body = await request.json()
+        name = str(body.get("name", "")).strip()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if not name or len(name) > 32:
+        return web.json_response({"error": "invalid_name"}, status=400)
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            return web.json_response({"error": "account_not_found"}, status=404)
+        user.full_name = name
+        await session.commit()
+    return web.json_response({"ok": True, "name": name})
+
+
+async def api_support_ticket(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        body = await request.json()
+        name = str(body.get("name", "")).strip()[:64]
+        message = str(body.get("message", "")).strip()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if len(message) < 8 or len(message) > 2000:
+        return web.json_response({"error": "invalid_message"}, status=400)
+    targets = list(config.admin_user_ids)
+    if config.admin_chat_id and config.admin_chat_id not in targets:
+        targets.append(config.admin_chat_id)
+    if not targets:
+        return web.json_response({"error": "admins_not_configured"}, status=503)
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        username = user.username if user and user.username else "—"
+    text = (
+        "📩 <b>Паёми нав аз сомонаи TAJ DONATOR</b>\\n"
+        f"👤 {html.escape(name or 'Мизоҷ')} (@{html.escape(username)})\\n"
+        f"🆔 <code>{user_id}</code>\\n\\n{html.escape(message)}"
+    )
+    delivered = False
+    for target in targets:
+        try:
+            await request.app["telegram_bot"].send_message(target, text, parse_mode="HTML")
+            delivered = True
+        except Exception:
+            log.exception("Could not forward website support ticket for user %s", user_id)
+    if not delivered:
+        return web.json_response({"error": "support_delivery_failed"}, status=503)
+    return web.json_response({"ok": True}, status=202)
+
+
 def register_wallet_api(app: web.Application, bot) -> None:
     app["telegram_bot"] = bot
     app.router.add_post("/api/v1/admin/login", api_admin_login)
