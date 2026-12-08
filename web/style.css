@@ -160,3 +160,12 @@ body{
  .topbar{border-bottom-color:#173d24}
  .bottom-nav{border-color:#205b31}
 }
+
+/* Five-tab navigation and compact header cart */
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));width:min(570px,calc(100% - 20px))}
+.bottom-nav button{min-width:0}
+.bottom-nav .cart-nav{display:none}
+.header-cart{position:relative;flex:0 0 36px;width:36px;height:36px;border-color:var(--line);background:var(--surface)}
+.header-cart .icon{width:18px;height:18px}
+.header-cart i{position:absolute;right:-3px;top:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#32f05a;color:#06200d;font-size:9px;font-style:normal;font-weight:900;display:grid;place-items:center}
+@media(max-width:520px){.header-cart{width:33px;height:33px;flex-basis:33px}.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
