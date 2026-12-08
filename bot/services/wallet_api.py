@@ -190,7 +190,6 @@ async def api_registration_start(request: web.Request) -> web.Response:
             challenge_hash=challenge_hash, expires_at=now + 600
         ))
         await session.commit()
-    from bot.config import config
     deep_link = f"https://t.me/{config.verification_bot_username}?start=reg_{nonce}"
     return web.json_response({"challenge": nonce, "verification_url": deep_link, "expires_in": 600})
 
