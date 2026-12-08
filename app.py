@@ -91,12 +91,12 @@ async def _start_private_api():
     log.info("Private wallet API listening on %s:%s", INTERNAL_API_HOST, INTERNAL_API_PORT)
 
 async def run_legacy_redirect_bot(token: str) -> None:
-    """Keep the old public bot alive only to redirect /start users to the new bot."""
+    """Redirect every incoming message on the old public bot to the new bot."""
     bot = Bot(token=token)
     dispatcher = Dispatcher()
     router = Router()
 
-    @router.message(CommandStart())
+    @router.message()
     async def redirect_to_new_bot(message: Message) -> None:
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(
