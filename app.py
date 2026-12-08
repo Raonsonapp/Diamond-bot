@@ -140,6 +140,7 @@ async def run_legacy_redirect_bot(token: str) -> None:
             bot,
             allowed_updates=allowed_updates,
             close_bot_session=False,
+            handle_signals=False,
         )
         log.warning("Legacy redirect polling stopped normally")
     except asyncio.CancelledError:
