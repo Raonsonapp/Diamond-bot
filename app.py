@@ -6,6 +6,7 @@ private loopback port; the public FastAPI/Gradio server serves the storefront
 and proxies same-origin API requests to that backend.
 """
 import asyncio
+import concurrent.futures
 import logging
 import atexit
 import os
