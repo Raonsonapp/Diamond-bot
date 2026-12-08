@@ -95,7 +95,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={toggle}
-                className="glass-chip grid size-9 place-items-center"
+                className="glass-chip grid size-10 place-items-center text-muted"
                 aria-label={theme === "dark" ? t(lang, "themeLight") : t(lang, "themeDark")}
               >
                 {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
@@ -103,7 +103,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setAlertsOpen(true)}
-                className="glass-chip relative grid size-9 place-items-center"
+                className="glass-chip relative grid size-10 place-items-center text-muted"
                 aria-label={t(lang, "notify")}
               >
                 <Bell className="size-5" />
@@ -143,7 +143,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   className={`press flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-nav leading-none font-semibold ${active ? "text-gold" : "text-muted"}`}
                 >
                   <span className={`grid size-9 place-items-center rounded-full ${active ? "bg-raised" : ""}`}>
-                    <Icon className="size-5" strokeWidth={active ? 2.4 : 1.75} />
+                    <Icon className="size-[1.35rem]" strokeWidth={active ? 2 : 1.65} />
                   </span>
                   <span className="max-w-full truncate">{t(lang, tab.key)}</span>
                 </Link>
