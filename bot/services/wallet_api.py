@@ -426,6 +426,25 @@ async def api_create_order(request: web.Request) -> web.Response:
 
 
 
+async def api_wallet_transactions(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    async with get_session() as session:
+        result = await session.execute(
+            select(WalletTransaction)
+            .where(WalletTransaction.user_id == user_id)
+            .order_by(WalletTransaction.created_at.desc())
+            .limit(50)
+        )
+        rows = list(result.scalars().all())
+    return web.json_response({"transactions": [{
+        "id": row.id, "amount_somoni": round(float(row.amount_somoni), 2),
+        "kind": row.kind, "note": row.note,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    } for row in rows]})
+
+
 async def api_wallet_topups(request: web.Request) -> web.Response:
     user_id = await _authenticate(request)
     if user_id is None:
