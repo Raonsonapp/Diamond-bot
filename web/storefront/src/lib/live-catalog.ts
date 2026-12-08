@@ -17,6 +17,7 @@ const SLUG_CATEGORY: Record<string, string> = {
   ffid: "ff_indonesia",
   pubg: "pubg_mobile",
   telegram: "telegram",
+  "telegram-premium": "telegram_premium",
 };
 
 function kindOf(name: string): Pack["kind"] {
@@ -39,17 +40,36 @@ function toPack(product: LiveProduct, unit: string): Pack {
 }
 
 export function mergeLive(products: LiveProduct[]): Game[] {
-  return GAMES.map((game) => {
+  const merged = GAMES.map((game) => {
     const category = SLUG_CATEGORY[game.slug];
     if (!category) return game;
     const rows = products.filter((product) => product.category === category);
     if (rows.length === 0) return game;
-    const unit = game.slug === "telegram" ? "Stars" : game.slug === "pubg" ? "UC" : "алм";
+    const unit = game.slug === "telegram" || game.slug === "telegram-premium" ? "Premium" : game.slug === "pubg" ? "UC" : "алм";
     const packs = rows.map((product) => toPack(product, unit));
     const popular = packs[Math.min(1, packs.length - 1)];
     if (popular) popular.tag = "popular";
     return { ...game, packs };
   });
+  const premiumRows = products.filter((product) => product.category === "telegram_premium");
+  if (premiumRows.length > 0) {
+    const telegram = GAMES.find((game) => game.slug === "telegram");
+    if (telegram) {
+      const packs = premiumRows.map((product) => toPack(product, "Premium"));
+      if (packs[1]) packs[1].tag = "popular";
+      merged.push({
+        ...telegram,
+        slug: "telegram-premium",
+        name: "Telegram Premium",
+        blurbTg: "Обунаи Telegram Premium.",
+        blurbRu: "Подписка Telegram Premium.",
+        howTg: "ID-и Telegram-ро ворид кунед.",
+        howRu: "Введите Telegram ID.",
+        packs,
+      });
+    }
+  }
+  return merged;
 }
 
 export const loadLiveProducts = createServerFn({ method: "GET" }).handler(async () => {
