@@ -163,7 +163,7 @@ export function Checkout({ game }: { game: Game }) {
           >
             <span>{step.n}</span>
             {step.label}
-          </div>
+          </button>
         ))}
       </div>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
