@@ -1,0 +1,89 @@
+/* TAJ DONATOR — Emerald Night redesign */
+:root{
+ color-scheme:dark;
+ --bg:#07110c;--surface:#0d1b13;--surface2:#12251a;--surface3:#193324;
+ --fg:#f1fff5;--muted:#9bb4a2;--green:#35e58b;--green2:#8bffc0;
+ --line:#244b35;--danger:#ff6b73;--shadow:0 22px 60px #0008;--gold:#b9f8d0;
+}
+:root[data-theme="light"]{
+ color-scheme:light;--bg:#f2f8f4;--surface:#fff;--surface2:#e7f2eb;--surface3:#d8ebdf;
+ --fg:#102319;--muted:#62796b;--green:#149c5b;--green2:#087e47;--line:#c9dfd1;
+ --danger:#c6384b;--shadow:0 18px 42px #183a2618;
+}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 85% -8%,#155d3b55,transparent 42%),radial-gradient(ellipse at -15% 60%,#0c422b33,transparent 38%),var(--bg);color:var(--fg);font-family:Inter,Manrope,system-ui,sans-serif}
+.ambient-a,.ambient-b{background:#27d980;opacity:.12}
+.topbar{height:72px;padding:0 max(18px,env(safe-area-inset-left));border-bottom:1px solid #24523a88;background:#07110ce8;backdrop-filter:blur(24px)}
+:root[data-theme="light"] .topbar{background:#f2f8f4ed}
+.brand img,.quick-logo{border-radius:16px;box-shadow:0 0 0 1px #35e58b55,0 8px 24px #0005}
+.brand b{font:800 13px Unbounded,Manrope,sans-serif;letter-spacing:.6px}
+.brand small{letter-spacing:1.5px}
+.brand small i{background:var(--green);box-shadow:0 0 12px var(--green)}
+.round-action,.balance-pill{background:linear-gradient(145deg,var(--surface2),var(--surface));border-color:var(--line);box-shadow:inset 0 1px #ffffff0b}
+.balance-pill .plus{background:var(--green);color:#052012}
+#app{max-width:900px;padding:22px 18px 36px}
+.page{gap:22px}
+.search input,.field input,.field select,.field textarea,.field select,.field input[type=file]{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);min-height:48px}
+.search input{height:54px;border-radius:18px;padding-left:50px}
+.search:focus-within input,.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px #35e58b20}
+.quick{font-size:10px;color:var(--muted)}
+.quick-icon{border-radius:20px;border:1px solid #286244;background:linear-gradient(145deg,#17452e,#0b1b12);color:var(--green);box-shadow:inset 0 1px #ffffff12,0 12px 25px #0005}
+:root[data-theme="light"] .quick-icon{background:linear-gradient(145deg,#e0f7e9,#f8fffa)}
+.game-rail{gap:17px}
+.game-mark{border-radius:21px;border:1px solid #2e7650;background:linear-gradient(145deg,#164b31,#0c1e13);box-shadow:inset 0 1px #ffffff16,0 12px 24px #0005}
+:root[data-theme="light"] .game-mark{background:linear-gradient(145deg,#d8f6e4,#f4fff8)}
+.hero-card{padding:23px;border:1px solid #2d7950;border-radius:28px;background:radial-gradient(circle at 90% 10%,#1d8b5555,transparent 42%),linear-gradient(140deg,#123b27,#0a1b12 72%);box-shadow:0 22px 55px #0007}
+.hero-card:after{border-color:#5bf5a033;box-shadow:0 0 0 22px #5bf5a00a,0 0 0 48px #5bf5a006}
+.eyebrow,.kicker{color:var(--green);letter-spacing:1.8px}
+.hero-main h1{font-family:Unbounded,Manrope,sans-serif;font-size:clamp(22px,5vw,34px);letter-spacing:-1.3px}
+.hero-main p{color:#b5d7c2;line-height:1.65}
+.pill{background:#071b11c9;border:1px solid #2c7049;color:#c7f5d8}
+.green-button,.dark-button,.buy-icon{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.green-button{background:linear-gradient(135deg,#75ffb2,#28d77d);color:#062113;border:1px solid #9bffc5;box-shadow:0 10px 28px #19c96c33;font-weight:900}
+.green-button:hover,.buy-icon:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 14px 32px #19c96c40}
+.dark-button{background:var(--surface2);border:1px solid var(--line);color:var(--fg)}
+.promo{border:1px solid #347b53;border-radius:23px;background:linear-gradient(115deg,#164a30,#0e2a1b);color:#eafff1;box-shadow:0 14px 30px #0004}
+.promo-copy p{color:#b5d7c2}
+.promo a{color:#7cffb5;font-size:11px;font-weight:900}
+.section-head{align-items:end}
+.section-head h2,.page-head h1,.section-head h2{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.7px}
+.games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game-card{min-height:110px;padding:15px 12px;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,var(--surface2),var(--surface));box-shadow:0 12px 25px #0003;transition:transform .18s,border-color .18s}
+.game-card:hover{transform:translateY(-3px);border-color:var(--green)}
+.game-card .game-mark{width:54px;height:54px;flex:0 0 54px;margin:0;border-radius:17px}
+.game-card b{font-size:12px;line-height:1.4}
+.game-card small{color:var(--muted);font-size:10px}
+.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product-card,.panel,.order-row,.product-row{border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,var(--surface2),var(--surface));box-shadow:0 12px 28px #0003}
+.product-card{padding:16px}
+.product-card strong{font:700 21px Unbounded,Manrope,sans-serif;letter-spacing:-.8px}
+.product-top{color:var(--green)}
+.product-foot b{color:var(--green2);font-size:14px}
+.buy-icon{width:42px;height:42px;border-radius:15px;border:1px solid #3c9a65;background:linear-gradient(135deg,#72ffb1,#20c875);color:#052313}
+.panel{padding:20px}
+.panel h2,.panel h3{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.5px}
+.balance-screen .profile-top,.profile-top{gap:14px}
+.avatar{background:linear-gradient(145deg,#1d7047,#0d2c1b);border:1px solid #48bd7c;color:#8cffbb;border-radius:19px}
+.balance-box{border:1px solid #2e8054;border-radius:19px;background:#0b2417;padding:16px}
+:root[data-theme="light"] .balance-box{background:#e5f7eb}
+.balance-box b,.balance-box strong{color:var(--green2)}
+.product-row,.order-row{padding:14px;margin:0 0 10px}
+.status{display:inline-flex;padding:5px 10px;border-radius:99px;background:#17472d;color:#9bffc1;font-size:10px;font-weight:800}
+.field{gap:8px}
+.field label{color:var(--muted);font-size:11px;font-weight:800}
+.text-link{color:var(--green2);font-weight:800}
+.bottom-nav{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,900px);height:calc(76px + env(safe-area-inset-bottom));padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;border:1px solid #27583d;border-bottom:0;border-radius:23px 23px 0 0;background:#08150ef2;backdrop-filter:blur(24px);box-shadow:0 -14px 45px #0006}
+:root[data-theme="light"] .bottom-nav{background:#ffffffed}
+.bottom-nav button{min-width:54px;display:grid;justify-items:center;gap:4px;padding:7px 9px;border:0;border-radius:15px;background:transparent;color:var(--muted)}
+.bottom-nav button.active,.bottom-nav button[aria-current="page"]{background:#16442c;color:var(--green)}
+.bottom-nav button small{font-size:9px;font-weight:800}
+.chat-fab{right:18px;bottom:calc(91px + env(safe-area-inset-bottom));width:52px;height:52px;border:1px solid #8bffc0;border-radius:19px;background:linear-gradient(145deg,#74ffb3,#19bf6b);color:#052313;box-shadow:0 14px 32px #0006}
+.modal-backdrop{background:#020905c9;backdrop-filter:blur(12px)}
+.modal{border:1px solid #347b53;border-radius:26px;background:var(--surface);box-shadow:0 30px 90px #000a}
+.modal input{border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--fg)}
+.error{color:var(--danger)}
+.success{color:var(--green2)}
+.muted{color:var(--muted)}
+.empty{min-height:150px;display:grid;place-items:center;text-align:center}
+@media(min-width:680px){#app{padding:28px 24px 42px}.games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-card{padding:30px}.bottom-nav{bottom:12px;border:1px solid #27583d;border-radius:24px;height:72px;padding:8px 16px}.chat-fab{bottom:105px}}
+@media(max-width:420px){.topbar{padding:0 11px}.brand img{width:36px;height:36px}.brand b{font-size:11px}.brand small{font-size:7px}.top-actions{gap:4px}.round-action{width:34px;height:34px}.balance-pill{height:34px;padding-left:8px;gap:5px}.balance-pill b{font-size:9px}#app{padding:16px 12px 28px}.hero-card{padding:18px}.games-grid,.product-grid{gap:9px}.game-card{padding:11px 9px;gap:9px}.game-card .game-mark{width:47px;height:47px;flex-basis:47px}.game-card b{font-size:11px}}
