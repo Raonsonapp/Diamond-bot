@@ -75,7 +75,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-40 bg-bg/85 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3">
             <Link to="/" className="flex shrink-0 items-center gap-2">
-              <img src="/logo.png" alt="" className="size-10 rounded-xl object-cover shadow-card" />
+              <img src="/brand-logo.svg" alt="" className="size-10 rounded-xl object-cover shadow-card" />
               <span>
                 <span className="block text-sm font-extrabold leading-none tracking-tight whitespace-nowrap">TAJ DONATOR</span>
                 <span className="mt-1 flex items-center gap-1 text-xs text-muted">
