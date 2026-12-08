@@ -85,23 +85,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              {balance === null ? (
-                <a
-                  href="https://mahmadmurodov-ff-margedar-bot.hf.space/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="glass-chip flex h-9 items-center px-3 text-xs font-semibold"
-                >
-                  {t(lang, "openBot")}
-                </a>
-              ) : (
-                <Link to="/balance" className="glass-chip flex h-9 items-center gap-1 pr-1 pl-2.5 text-xs font-semibold tabular-nums">
-                  {money(balance)} TJS
-                  <span className="grid size-7 place-items-center rounded-full bg-gold text-ink">
-                    <Plus className="size-4" />
-                  </span>
-                </Link>
-              )}
+              <Link to="/balance" className="glass-chip flex h-10 items-center gap-2 rounded-full px-3 text-xs font-bold tabular-nums">
+                <Wallet className="size-4 text-gold" />
+                <span>{balance === null ? t(lang, "tabBalance") : money(balance) + " TJS"}</span>
+                <span className="grid size-7 place-items-center rounded-full bg-gold text-ink">
+                  <Plus className="size-4" />
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={toggle}
