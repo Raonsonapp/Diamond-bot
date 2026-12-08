@@ -86,8 +86,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </Link>
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <Link to="/balance" className="glass-chip flex h-10 items-center gap-2 rounded-full px-3 text-xs font-bold tabular-nums">
-                <Wallet className="size-4 text-gold" />
-                <span>{balance === null ? t(lang, "tabBalance") : money(balance) + " TJS"}</span>
+                <span className="text-sm font-extrabold tabular-nums">{money(balance ?? 0)} TJS</span>
                 <span className="grid size-7 place-items-center rounded-full bg-gold text-ink">
                   <Plus className="size-4" />
                 </span>
@@ -125,7 +124,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         type="button"
         onClick={() => setChatOpen(true)}
         aria-label={t(lang, "chat")}
-        className="press fixed right-4 bottom-[5.6rem] z-30 grid size-[3.25rem] place-items-center rounded-full bg-gold text-ink shadow-card"
+        className="press fixed right-4 bottom-[5.6rem] z-30 grid size-[3.25rem] place-items-center rounded-full border border-amber-200/25 bg-[linear-gradient(145deg,rgba(255,195,112,.96),rgba(171,103,39,.96))] text-ink shadow-card backdrop-blur-xl"
       >
         <MessageCircle className="size-6" />
         <span className="absolute top-1 right-1 size-2.5 rounded-full bg-raised" />
