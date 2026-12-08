@@ -326,7 +326,10 @@ async def api_validate_player(request: web.Request) -> web.Response:
         return web.json_response({"error": "provider_unavailable", "message": "Хизматрасонии санҷиши никнейм ҳоло дастнорас аст."}, status=503)
     if result.get("valid") is not True:
         return web.json_response({"error": "player_not_found", "message": "ID тасдиқ нашуд. ID-ро санҷед."}, status=404)
-    return web.json_response({"valid": True, "player_name": result.get("player_name"), "region": result.get("region"), "game": game})
+    player_name = str(result.get("player_name") or "").strip()
+    if not player_name:
+        return web.json_response({"error": "nickname_missing", "message": "FazerCards ID-ро тасдиқ кард, аммо никнеймро барнагардонд."}, status=502)
+    return web.json_response({"valid": True, "player_name": player_name, "region": result.get("region"), "game": game})
 
 async def api_products(request: web.Request) -> web.Response:
     # Product names, quantities and public retail prices are storefront data.
