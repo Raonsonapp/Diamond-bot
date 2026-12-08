@@ -95,7 +95,11 @@ export function Checkout({ game }: { game: Game }) {
           ? (lang === "tg" ? "ID ёфт нашуд. Рақами воридкардаро санҷед." : "ID не найден. Проверьте введённый номер.")
           : (lang === "tg" ? "Санҷиши никнейм муваққатан дастнорас аст." : "Проверка никнейма временно недоступна.")));
       }
-      setNickname(String(data.player_name || "").trim() || playerId.trim());
+      const resolvedName = String(data.player_name || "").trim();
+      if (!resolvedName) {
+        throw new Error(lang === "tg" ? "ID тасдиқ шуд, аммо сервер никнеймро барнагардонд. Баъдтар такрор кунед." : "ID подтверждён, но сервер не вернул никнейм. Попробуйте позже.");
+      }
+      setNickname(resolvedName);
       setCheckedFor(snapshot);
       setActiveStep(3);
     } catch (err) {
@@ -184,7 +188,7 @@ export function Checkout({ game }: { game: Game }) {
               if (step.n === "3" && nickname && checkedFor === `${playerId}|${zone}|${server}`) setActiveStep(3);
             }}
             disabled={(step.n === "2" && !pack) || (step.n === "3" && !nickname)}
-            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-gold/70 bg-gold text-ink shadow-[0_0_22px_rgba(255,181,71,.22)]" : "text-muted"} disabled:opacity-40`}
+            className={`glass-chip flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition ${step.on ? "border-gold/70 bg-gold text-ink shadow-[0_0_22px_rgba(255,181,71,.22)]" : step.n === "1" && activeStep > 1 ? "border-[#70452b] bg-[#4a2d1d] text-[#f4d7bd]" : "text-muted"} disabled:opacity-40`}
           >
             <span>{step.n}</span>{step.label}
           </button>
