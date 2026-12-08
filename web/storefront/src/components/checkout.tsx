@@ -26,6 +26,7 @@ function validatePlayer(game: Game, value: string, lang: "tg" | "ru" | "en" | "u
 
 export function Checkout({ game }: { game: Game }) {
   const { lang } = useLang();
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [packId, setPackId] = useState(game.packs.find((pack) => pack.tag === "best")?.id ?? game.packs[0]?.id ?? "");
   const [kind, setKind] = useState<"all" | "gem" | "voucher" | "pass" | "level">("all");
   const [playerId, setPlayerId] = useState("");
@@ -50,9 +51,9 @@ export function Checkout({ game }: { game: Game }) {
     { id: "level" as const, label: t(lang, "filterLevel") },
   ];
   const steps = [
-    { n: "1", label: t(lang, "stepPack"), on: true },
-    { n: "2", label: t(lang, "stepId"), on: Boolean(nickname) },
-    { n: "3", label: t(lang, "stepBuy"), on: false },
+    { n: "1", label: t(lang, "stepPack"), on: activeStep === 1 },
+    { n: "2", label: t(lang, "stepId"), on: activeStep === 2 },
+    { n: "3", label: t(lang, "stepBuy"), on: activeStep === 3 },
   ];
 
   function checkNick() {
@@ -76,6 +77,7 @@ export function Checkout({ game }: { game: Game }) {
     window.setTimeout(() => {
       setNickname(nicknameFromId(playerId));
       setCheckedFor(snapshot);
+      setActiveStep(3);
       setBusy(false);
     }, 500);
   }
@@ -150,8 +152,11 @@ export function Checkout({ game }: { game: Game }) {
     <section className="mt-4">
       <div className="grid grid-cols-3 gap-2">
         {steps.map((step) => (
-          <div
+          <button
+            type="button"
             key={step.n}
+            onClick={() => { if (step.n === "1") setActiveStep(1); else if (step.n === "2") setActiveStep(2); else if (nickname) setActiveStep(3); }}
+            disabled={step.n === "3" && !nickname}
             className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold ${
               step.on ? "bg-gold text-ink" : "bg-raised text-muted"
             }`}
@@ -193,9 +198,10 @@ export function Checkout({ game }: { game: Game }) {
               onClick={() => {
                 setPackId(item.id);
                 setError("");
+                setActiveStep(2);
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") setPackId(item.id);
+                if (event.key === "Enter") { setPackId(item.id); setActiveStep(2); }
               }}
               className={`glass-card relative min-h-40 overflow-hidden p-4 text-left ${selected ? "shadow-card-hover" : ""}`}
             >
@@ -218,6 +224,7 @@ export function Checkout({ game }: { game: Game }) {
                 onClick={(event) => {
                   event.stopPropagation();
                   setPackId(item.id);
+                  setActiveStep(2);
                   addCart({
                     id: item.id,
                     gameSlug: game.slug,
@@ -248,6 +255,7 @@ export function Checkout({ game }: { game: Game }) {
           setPlayerId(event.target.value);
           setNickname("");
           setCheckedFor("");
+          setActiveStep(2);
         }}
         autoComplete="off"
         className="mt-2 min-h-12 w-full rounded-xl border border-line bg-bg px-3 text-fg"
@@ -266,6 +274,7 @@ export function Checkout({ game }: { game: Game }) {
               setZone(event.target.value);
               setNickname("");
               setCheckedFor("");
+              setActiveStep(2);
             }}
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-bg px-3"
           />
