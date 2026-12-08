@@ -86,10 +86,10 @@ export function Checkout({ game }: { game: Game }) {
     setBusy(true);
     const snapshot = `${playerId.trim()}|${zone.trim()}|${server}`;
     try {
-      const response = await fetch("/api/v1/player/validate", {
+      const response = await fetch("https://mahmadmurodov-ff-margedar-bot.hf.space/api/v1/player/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        credentials: "omit",
         body: JSON.stringify({ game: game.slug, player_id: playerId.trim() }),
       });
       const data = await response.json().catch(() => ({}));
