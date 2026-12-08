@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import type { Game, Pack } from "@/lib/catalog";
-import { nicknameFromId } from "@/lib/catalog";
 import { addCart } from "@/lib/cart";
 import { t, useLang } from "@/lib/i18n";
 import { money, type PayMethod } from "@/lib/orders";
@@ -56,14 +55,15 @@ export function Checkout({ game }: { game: Game }) {
     { n: "3", label: t(lang, "stepBuy"), on: activeStep === 3 },
   ];
 
-  function checkNick() {
+  async function checkNick() {
     const issue = validatePlayer(game, playerId, lang);
     if (issue) {
       setError(issue);
       setNickname("");
+      setCheckedFor("");
       return;
     }
-    if (game.needsZone && !/^\d{3,6}$/.test(zone.trim())) {
+    if (game.needsZone && !/^\\d{3,6}$/.test(zone.trim())) {
       setError(t(lang, "zoneError"));
       return;
     }
@@ -71,15 +71,38 @@ export function Checkout({ game }: { game: Game }) {
       setError(t(lang, "serverError"));
       return;
     }
+    if (!["freefire", "ffid"].includes(game.slug)) {
+      setError(lang === "tg" ? "Санҷиши ин бозӣ тавассути FazerCards ҳоло дастгирӣ намешавад." : "Проверка ID для этой игры пока не подключена.");
+      setNickname("");
+      setCheckedFor("");
+      return;
+    }
     setError("");
+    setNickname("");
+    setCheckedFor("");
     setBusy(true);
-    const snapshot = `${playerId}|${zone}|${server}`;
-    window.setTimeout(() => {
-      setNickname(nicknameFromId(playerId));
+    const snapshot = `${playerId.trim()}|${zone.trim()}|${server}`;
+    try {
+      const response = await fetch("/api/v1/player/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ game: game.slug, player_id: playerId.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.valid !== true) {
+        throw new Error(data.message || (response.status === 404
+          ? (lang === "tg" ? "ID ёфт нашуд. Рақами воридкардаро санҷед." : "ID не найден. Проверьте введённый номер.")
+          : (lang === "tg" ? "Санҷиши никнейм муваққатан дастнорас аст." : "Проверка никнейма временно недоступна.")));
+      }
+      setNickname(String(data.player_name || "").trim() || playerId.trim());
       setCheckedFor(snapshot);
       setActiveStep(3);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : (lang === "tg" ? "Хатои пайвастшавӣ ба сервер." : "Ошибка соединения с сервером."));
+    } finally {
       setBusy(false);
-    }, 500);
+    }
   }
 
   async function confirm() {
