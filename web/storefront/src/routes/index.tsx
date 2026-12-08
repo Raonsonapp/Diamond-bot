@@ -10,7 +10,7 @@ import { money } from "@/lib/orders";
 
 export const Route = createFileRoute("/")({ component: Home });
 
-const RAIL = ["freefire", "ffid", "pubg", "mlbb", "telegram", "standoff", "brawl", "codm"];
+const RAIL = ["freefire", "ffid", "pubg", "mlbb", "telegram", "telegram-premium", "standoff", "brawl", "codm"];
 
 function Home() {
   const { lang } = useLang();
@@ -71,7 +71,7 @@ function Home() {
           {rail.map((game) => (
             <Link key={game.slug} to="/games/$slug" params={{ slug: game.slug }} className="w-[4.5rem] shrink-0 text-center">
               <GameMark slug={game.slug} />
-              <span className="mt-2 block truncate text-xs font-semibold">{game.name.split(" ")[0]}</span>
+              <span className="mt-2 block truncate text-xs font-semibold">{game.slug === "freefire" ? "Free Fire" : game.slug === "telegram-premium" ? "Telegram Premium" : game.name.split(" ")[0]}</span>
             </Link>
           ))}
         </div>
