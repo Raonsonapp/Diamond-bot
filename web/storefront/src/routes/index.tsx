@@ -78,9 +78,9 @@ function Home() {
 
         <Link to="/games/$slug" params={{ slug: featured.slug }} className="press relative mt-4 block min-h-56 overflow-hidden rounded-[1.5rem] bg-surface p-4 shadow-card">
           {featured.slug === "freefire" ? (
-            <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="absolute inset-0 size-full object-cover opacity-85" />
+            <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="absolute inset-0 size-full object-cover opacity-100" />
           ) : null}
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/65 via-bg/30 to-transparent" />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/35 via-bg/10 to-transparent" />
           <span className="relative flex items-center gap-3">
             <GameMark slug={featured.slug} size="lg" />
             <span>
