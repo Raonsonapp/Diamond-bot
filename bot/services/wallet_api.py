@@ -312,7 +312,7 @@ async def api_products(request: web.Request) -> web.Response:
 
 
 def _valid_recipient(product: Product, recipient: str) -> bool:
-    if product.category in (ProductCategory.DIAMONDS, ProductCategory.BIGO_LIVE, ProductCategory.FF_INDONESIA):
+    if product.category in (ProductCategory.DIAMONDS, ProductCategory.BIGO_LIVE, ProductCategory.FF_INDONESIA, ProductCategory.PUBG_MOBILE):
         return recipient.isdigit() and 5 <= len(recipient) <= 15
     recipient = recipient.removeprefix("@")
     return 5 <= len(recipient) <= 32 and recipient.replace("_", "").isalnum()
