@@ -64,7 +64,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     setChatRows(next);
     setChatText("");
     setChatBusy(true);
-    const reply = await askShop({ data: { messages: next } });
+    const reply = await askShop({ data: { messages: next, lang } });
     setChatRows((rows) => [...rows, { role: "assistant", content: reply.ok ? reply.text : t(lang, "aiDown") }]);
     setChatBusy(false);
   }
