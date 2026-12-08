@@ -50,18 +50,18 @@ function GamePage() {
             <ArrowLeft className="size-5" />
           </Link>
           <h1 className="min-w-0 flex-1 truncate text-center font-display text-lg font-semibold">{t(lang, "gamesTitle")}</h1>
-          <a
-            href="https://mahmadmurodov-ff-margedar-bot.hf.space/"
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-11 shrink-0 items-center rounded-full bg-raised px-3 text-sm font-semibold"
-          >
-            {t(lang, "openBot")}
-          </a>
+          <Link to="/balance" className="glass-chip flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold">
+            {t(lang, "tabBalance")}
+            <span className="grid size-7 place-items-center rounded-full bg-gold text-ink">+</span>
+          </Link>
         </div>
 
-        <section className="glass-card relative mt-4 overflow-hidden p-5">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_12%,rgba(255,179,71,0.38),transparent_46%)]" />
+        <section className="glass-card relative mt-4 min-h-56 overflow-hidden p-5">
+          {game.slug === "freefire" ? (
+            <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="absolute inset-0 size-full object-cover opacity-55" />
+          ) : null}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/65 to-bg/20" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(53,229,139,0.20),transparent_58%)]" />
           <div className="relative flex items-center gap-4">
             <GameMark slug={game.slug} />
             <div className="min-w-0">
