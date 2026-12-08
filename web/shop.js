@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const API="/api/v1", BOT="FF_MARGEDAR_BOT";
+const API="/api/v1", BOT="TAJ_DONATOR_BOT";
 const BOT_URL="https://t.me/"+BOT, REGISTRATION_BOT_URL="https://t.me/verification_taj_donator_bot", CHANNEL_URL="https://t.me/TAJ_DONATOR", REVIEWS_URL="https://t.me/OTZIV_TAJ_DONATOR";
 const $=s=>document.querySelector(s), app=$("#app"), modalRoot=$("#modal-root");
 const copy={
