@@ -283,7 +283,7 @@ async def _shutdown():
     for task in (shop_task, verification_task, legacy_task):
         if task is not None and not task.done():
             task.cancel()
-    for task in (shop_task, verification_task):
+    for task in (shop_task, verification_task, legacy_task):
         if task is not None:
             try:
                 await task
@@ -355,13 +355,19 @@ def _start_background_services():
     if not _background_loop_ready.wait(timeout=10):
         raise RuntimeError("Background asyncio loop did not start within 10 seconds")
 
-    log.info("Starting TAJ DONATOR services before Gradio launch")
+    log.info("Scheduling TAJ DONATOR background startup before Gradio launch")
+    # Do not block Gradio import while an older Space container is handing over
+    # the PostgreSQL advisory lock. The website can start and the background
+    # startup coroutine will continue waiting safely without duplicate polling.
     future = asyncio.run_coroutine_threadsafe(_startup(), _background_loop)
-    try:
-        future.result(timeout=240)
-    except Exception:
-        log.exception("TAJ DONATOR background startup did not complete")
-        raise
+
+    def _report_startup_result(done_future):
+        try:
+            done_future.result()
+        except concurrent.futures.CancelledError:
+            log.info("TAJ DONATOR background startup was cancelled during shutdown")
+        except Exception:
+            log.exception("TAJ DONATOR background startup failed; website remains available")
 
 
 def _stop_background_services():
