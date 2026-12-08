@@ -182,7 +182,23 @@ async def _set_bot_commands(bot: Bot) -> None:
     if config.admin_chat_id:
         admin_chat_ids.add(config.admin_chat_id)
     for chat_id in admin_chat_ids:
-        await bot.set_my_commands(admin_commands, scope=BotCommandScopeChat(chat_id=chat_id))
+        try:
+            await bot.set_my_commands(
+                admin_commands,
+                scope=BotCommandScopeChat(chat_id=chat_id),
+            )
+        except TelegramBadRequest as exc:
+            # A stale ADMIN_CHAT_ID / ADMIN_USER_IDS entry must not stop
+            # the whole bot from starting (for example, a chat the bot
+            # has never opened or a user who has not started the bot).
+            if "chat not found" in str(exc).lower():
+                logging.warning(
+                    "Skipping bot-command setup for inaccessible admin chat_id=%s: %s",
+                    chat_id,
+                    exc,
+                )
+                continue
+            raise
 
 
 # A PostgreSQL advisory lock prevents two deployments that share the same
