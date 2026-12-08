@@ -22,7 +22,9 @@ import spaces
 from gradio import Server
 import httpx
 from aiohttp import web as aiohttp_web
-from aiogram import Bot
+from aiogram import Bot, Dispatcher, Router
+from aiogram.filters import CommandStart
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from fastapi import Request
@@ -56,8 +58,10 @@ HOP_BY_HOP = {
 
 shop_bot = None
 verification_bot = None
+legacy_bot = None
 shop_task = None
 verification_task = None
+legacy_task = None
 backend_runner = None
 startup_complete = False
 startup_stage = "starting"
@@ -86,9 +90,45 @@ async def _start_private_api():
     await site.start()
     log.info("Private wallet API listening on %s:%s", INTERNAL_API_HOST, INTERNAL_API_PORT)
 
+async def run_legacy_redirect_bot(token: str) -> None:
+    """Keep the old public bot alive only to redirect /start users to the new bot."""
+    bot = Bot(token=token)
+    dispatcher = Dispatcher()
+    router = Router()
+
+    @router.message(CommandStart())
+    async def redirect_to_new_bot(message: Message) -> None:
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(
+                text="🚀 Ба боти нави TAJ DONATOR",
+                url="https://t.me/TAJ_DONATOR_BOT",
+            )
+        ]])
+        await message.answer(
+            "📢 <b>Боти мо нав шуд!</b>\\n\\n"
+            "Барои истифодаи хизматрасониҳои TAJ DONATOR, "
+            "фармоиш ва пардохт ба боти нави расмии мо гузаред:\\n\\n"
+            "👉 @TAJ_DONATOR_BOT\\n\\n"
+            "Боти навро аз тугмаи зер кушоед.",
+            reply_markup=keyboard,
+        )
+
+    dispatcher.include_router(router)
+    try:
+        webhook = await bot.get_webhook_info()
+        if webhook.url:
+            await bot.delete_webhook(drop_pending_updates=False)
+        log.info("Legacy redirect bot started; new bot is @TAJ_DONATOR_BOT")
+        await dispatcher.start_polling(
+            bot,
+            allowed_updates=dispatcher.resolve_used_update_types(),
+            close_bot_session=False,
+        )
+    finally:
+        await bot.session.close()
 
 async def _startup():
-    global shop_bot, verification_bot, shop_task, verification_task, startup_complete, startup_stage
+    global shop_bot, verification_bot, legacy_bot, shop_task, verification_task, legacy_task, startup_complete, startup_stage
 
     startup_stage = "checking_secrets"
     log.info("Startup stage: checking required secrets")
@@ -96,6 +136,7 @@ async def _startup():
         "BOT_TOKEN": config.bot_token,
         "VERIFICATION_BOT_TOKEN": config.verification_bot_token,
         "DATABASE_URL": config.database_url,
+        "LEGACY_BOT_TOKEN": os.getenv("LEGACY_BOT_TOKEN", "").strip(),
     }
     missing = [key for key, value in required.items() if not value]
     if missing:
@@ -117,6 +158,7 @@ async def _startup():
             token=config.verification_bot_token,
             default=DefaultBotProperties(parse_mode=ParseMode.HTML),
         )
+        legacy_bot = Bot(token=os.getenv("LEGACY_BOT_TOKEN", "").strip())
 
         startup_stage = "database_initialization"
         log.info("Startup stage: initializing database (60s limit)")
@@ -133,6 +175,11 @@ async def _startup():
         shop_identity, verification_identity = await asyncio.wait_for(asyncio.gather(
             shop_bot.get_me(), verification_bot.get_me()
         ), timeout=30)
+        if (shop_identity.username or "").casefold() != "taj_donator_bot":
+            raise RuntimeError(
+                "BOT_TOKEN must belong to @TAJ_DONATOR_BOT; "
+                "the configured token belongs to @" + (shop_identity.username or "unknown")
+            )
         expected = config.verification_bot_username.lstrip("@").casefold()
         actual = (verification_identity.username or "").casefold()
         if expected and actual != expected:
@@ -164,6 +211,10 @@ async def _startup():
         shop_task = asyncio.create_task(
             bot_main.run_polling(shop_bot, dispatcher), name="telegram-shop-bot"
         )
+        legacy_task = asyncio.create_task(
+            run_legacy_redirect_bot(os.getenv("LEGACY_BOT_TOKEN", "").strip()),
+            name="telegram-legacy-redirect-bot",
+        )
         startup_complete = True
         startup_stage = "ready"
         log.info(
@@ -179,11 +230,11 @@ async def _startup():
 
 
 async def _shutdown():
-    global shop_bot, verification_bot, shop_task, verification_task
+    global shop_bot, verification_bot, legacy_bot, shop_task, verification_task, legacy_task
     global backend_runner, startup_complete
 
     startup_complete = False
-    for task in (shop_task, verification_task):
+    for task in (shop_task, verification_task, legacy_task):
         if task is not None and not task.done():
             task.cancel()
     for task in (shop_task, verification_task):
@@ -194,11 +245,14 @@ async def _shutdown():
                 pass
             except Exception:
                 log.exception("Background Telegram task stopped with an error")
-    shop_task = verification_task = None
+    shop_task = verification_task = legacy_task = None
 
     if backend_runner is not None:
         await backend_runner.cleanup()
         backend_runner = None
+    if legacy_bot is not None:
+        await legacy_bot.session.close()
+        legacy_bot = None
     if verification_bot is not None:
         await verification_bot.session.close()
         verification_bot = None
