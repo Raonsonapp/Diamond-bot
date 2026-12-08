@@ -55,9 +55,10 @@ export const loadReviews = createServerFn({ method: "GET" }).handler(async () =>
 type Turn = { role: "user" | "assistant"; content: string };
 
 export const askShop = createServerFn({ method: "POST" })
-  .validator((input: { messages: Turn[] }) => {
+  .validator((input: { messages: Turn[]; lang?: "tg" | "ru" | "en" | "uz" }) => {
     const messages = Array.isArray(input?.messages) ? input.messages.slice(-6) : [];
     return {
+      lang: input.lang === "tg" || input.lang === "ru" || input.lang === "en" || input.lang === "uz" ? input.lang : "tg",
       messages: messages
         .filter((row) => row && (row.role === "user" || row.role === "assistant") && typeof row.content === "string")
         .map((row) => ({ role: row.role, content: row.content.slice(0, 400) })),
@@ -66,7 +67,8 @@ export const askShop = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const last = data.messages.filter((row) => row.role === "user").at(-1);
     if (!last || last.content.trim().length < 2) return { ok: false as const, error: "short" };
-    const system = "You are the TAJ DONATOR shop assistant. Reply in the user's language (Tajik, Russian, English, or Uzbek), briefly and clearly. Help with Free Fire, PUBG, Mobile Legends, Telegram Stars/Premium, top-ups, orders and balance. Explain: open Balance, choose an amount and payment method, then follow the official payment instructions; never claim a payment is completed unless confirmed. To donate: choose a game, select a package, enter the player ID, check the nickname, and follow checkout. Never ask for passwords, bank-card numbers, or SMS codes. This website's demo/local balance is not proof of real payment. Official bot: https://t.me/FF_MARGEDAR_BOT . Channel: https://t.me/TAJ_DONATOR . If unrelated, politely say you can only help with TAJ DONATOR. Keep replies child-safe.";
+    const languageNames = { tg: "Tajik (Cyrillic)", ru: "Russian", en: "English", uz: "Uzbek" } as const;
+    const system = `You are the TAJ DONATOR shop assistant. The selected interface language is ${languageNames[data.lang]}. Always reply in that selected language unless the user explicitly asks to switch. For Tajik, use natural Tajik Cyrillic, not Russian. For Uzbek, use natural Uzbek Latin. Reply briefly and clearly. Help with Free Fire, PUBG, Mobile Legends, Telegram Stars/Premium, top-ups, orders and balance. Explain: open Balance, choose an amount and payment method, then follow official payment instructions; never claim payment is completed unless confirmed. To donate: choose a game, select a package, enter player ID, check nickname, and follow checkout. Never ask for passwords, bank-card numbers, or SMS codes. Demo balance is not proof of real payment. Official bot: https://t.me/FF_MARGEDAR_BOT . Channel: https://t.me/TAJ_DONATOR . If unrelated, politely say you can only help with TAJ DONATOR. Keep replies child-safe.`;
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey) {
       const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
@@ -98,10 +100,7 @@ export const askShop = createServerFn({ method: "POST" })
       }
     }
     const q = last.content.toLowerCase();
-    const ru = /[а-яё]/i.test(last.content);
-    const en = /^[a-z0-9\s?!.,'-]+$/i.test(last.content);
-    const uz = /o'|sh|ch|g'|ў|қ/i.test(last.content);
-    const lang = ru ? "ru" : en ? "en" : uz ? "uz" : "tg";
+    const lang = data.lang;
     const faq = [
       { keys: ["баланс", "balance", "баланс", "пур", "пополн", "top up"], tg: "Барои пур кардани баланс ба саҳифаи «Баланс» гузаред, маблағро интихоб кунед ва усули пардохтро бинед. Пардохти воқеиро танҳо баъди тасдиқи расмӣ ҳисоб кунед.", ru: "Откройте «Баланс», выберите сумму и способ оплаты. Считайте пополнение завершённым только после официального подтверждения.", en: "Open Balance, choose an amount and payment method. Treat it as paid only after official confirmation.", uz: "Balans bo‘limini oching, summani va to‘lov usulini tanlang. Faqat rasmiy tasdiqdan keyin to‘langan deb hisoblang." },
       { keys: ["донат", "free fire", "pubg", "бозӣ", "game", "купить", "харид"], tg: "Бозиро интихоб кунед, пакетро кушоед, ID-и бозигарро ворид карда никнеймро санҷед. Баъд қадамҳои фармоишро иҷро кунед; парол лозим нест.", ru: "Выберите игру и пакет, введите ID игрока и проверьте ник. Затем следуйте шагам заказа; пароль не нужен.", en: "Choose a game and package, enter the player ID, and verify the nickname. Then follow checkout; no password is needed.", uz: "O‘yin va paketni tanlang, player ID kiriting va nikni tekshiring. Keyin buyurtma bosqichlarini bajaring; parol kerak emas." },
