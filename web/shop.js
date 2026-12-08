@@ -34,7 +34,7 @@ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
 shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>',
 globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>'
 };
-function icon(name,size=21){return '<svg class="icon" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.gem)+'</svg>'}
+function icon(name,size=21){const paths=icons[name]||icons.gem;return '<svg xmlns="http://www.w3.org/2000/svg" class="icon" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths+'</svg>'}
 const games=[
 {id:"diamonds",name:"Free Fire",category:"diamonds",logo:"Free_Fire.png",short:"FF",desc:"Алмоси Free Fire"},
 {id:"ff_indonesia",name:"Free Fire Indonesia",category:"ff_indonesia",logo:"Free_Fire.png",short:"FF ID",desc:"Алмоси сервери Indonesia"},
