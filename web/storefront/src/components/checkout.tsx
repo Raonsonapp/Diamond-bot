@@ -209,7 +209,7 @@ export function Checkout({ game }: { game: Game }) {
                 <img src="https://raw.githubusercontent.com/Raonsonapp/Diamond-bot/main/assets/Logo/Banner_Free_Fire.png" alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-55" />
               ) : null}
               <span className="pointer-events-none absolute inset-0 bg-gradient-to-br from-bg/42 via-bg/24 to-bg/38" />
-              <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(53,229,139,0.18),transparent_58%)]" />
+              <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,181,71,0.18),transparent_58%)]" />
               {item.tag ? (
                 <span className="absolute top-3 right-3 rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-ink">
                   {item.tag === "best" ? t(lang, "deal") : t(lang, "hit")}
