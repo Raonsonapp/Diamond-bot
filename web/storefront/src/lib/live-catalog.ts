@@ -45,7 +45,7 @@ export function mergeLive(products: LiveProduct[]): Game[] {
     if (!category) return game;
     const rows = products.filter((product) => product.category === category);
     if (rows.length === 0) return game;
-    const unit = game.slug === "telegram" || game.slug === "telegram-premium" ? "Premium" : game.slug === "pubg" ? "UC" : "алм";
+    const unit = game.slug === "telegram" || game.slug === "telegram-premium" ? "Premium" : game.slug === "pubg" ? "UC" : "алмос";
     const packs = rows.map((product) => toPack(product, unit));
     const popular = packs[Math.min(1, packs.length - 1)];
     if (popular) popular.tag = "popular";
