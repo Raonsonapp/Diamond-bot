@@ -287,6 +287,8 @@ async def api_me(request: web.Request) -> web.Response:
             return web.json_response({"error": "account_not_found"}, status=404)
         return web.json_response({
             "telegram_user_id": user_id,
+            "username": user.username,
+            "name": user.full_name,
             "wallet_balance_somoni": round(float(user.wallet_balance_somoni or 0), 2),
             "currency": "TJS",
         })
