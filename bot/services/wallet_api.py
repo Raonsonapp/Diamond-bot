@@ -683,9 +683,9 @@ async def api_support_ticket(request: web.Request) -> web.Response:
         user = await session.get(User, user_id)
         username = user.username if user and user.username else "—"
     text = (
-        "📩 <b>Паёми нав аз сомонаи TAJ DONATOR</b>\\n"
-        f"👤 {html.escape(name or 'Мизоҷ')} (@{html.escape(username)})\\n"
-        f"🆔 <code>{user_id}</code>\\n\\n{html.escape(message)}"
+        "📩 <b>Паёми нав аз сомонаи TAJ DONATOR</b>\n"
+        f"👤 {html.escape(name or 'Мизоҷ')} (@{html.escape(username)})\n"
+        f"🆔 <code>{user_id}</code>\n\n{html.escape(message)}"
     )
     delivered = False
     for target in targets:
