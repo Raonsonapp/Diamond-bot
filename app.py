@@ -369,6 +369,8 @@ def _start_background_services():
         except Exception:
             log.exception("TAJ DONATOR background startup failed; website remains available")
 
+    future.add_done_callback(_report_startup_result)
+
 
 def _stop_background_services():
     loop = _background_loop
