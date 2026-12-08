@@ -16,6 +16,7 @@
 <header class="topbar">
  <a class="brand" href="/" data-page="home"><img src="/brand-logo.svg" alt="TAJ DONATOR" onerror="this.hidden=true;this.parentElement.classList.add(\'brand-no-logo\')"><span><b>TAJ DONATOR</b><small><i></i> GAME TOP-UP PLATFORM</small></span></a>
  <div class="top-actions">
+  <button class="round-action header-cart" id="cart-open" aria-label="Сабад"><span data-icon="cart"></span><i id="cart-count">0</i></button>
   <button class="balance-pill" data-page="balance"><span class="diamond-mini"></span><b id="head-balance">— TJS</b><span class="plus">+</span></button>
   <button class="round-action" id="lang-toggle" aria-label="Language">ТҶ</button>
   <button class="round-action" id="theme-toggle" aria-label="Theme"></button>
@@ -24,11 +25,11 @@
 </header>
 <main id="app" aria-live="polite"><div class="loading-shell"><span class="loader"></span><p>TAJ DONATOR</p></div></main>
 <nav class="bottom-nav" aria-label="Навигатсияи асосӣ">
- <button data-page="home"><span data-icon="home"></span><small>Дӯкон</small></button>
+ <button data-page="home"><span data-icon="home"></span><small>Асосӣ</small></button>
+ <button data-page="games"><span data-icon="grid"></span><small>Мағоза</small></button>
  <button data-page="balance"><span data-icon="wallet"></span><small>Баланс</small></button>
  <button data-page="orders"><span data-icon="orders"></span><small>Фармоишҳо</small></button>
  <button data-page="profile"><span data-icon="user"></span><small>Профил</small></button>
- <button class="cart-nav" id="cart-open" aria-label="Сабад"><span data-icon="cart"></span><i id="cart-count">0</i></button>
 </nav>
 <button class="chat-fab" id="support-fab" aria-label="Дастгирӣ"><span data-icon="chat"></span><i></i></button>
 <div id="modal-root"></div>
