@@ -115,6 +115,21 @@ def _is_admin(request: web.Request) -> bool:
         return False
 
 
+async def api_admin_session_from_customer(request: web.Request) -> web.Response:
+    """Upgrade an already verified admin customer session to the admin cookie."""
+    user_id = await _authenticate(request)
+    configured_phone = os.getenv("TAJ_ADMIN_PHONE", "")
+    if user_id is None or not configured_phone:
+        return web.json_response({"error": "admin_required"}, status=401)
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        if user is None or not user.phone or _normalize_phone(user.phone) != _normalize_phone(configured_phone):
+            return web.json_response({"error": "admin_required"}, status=403)
+    response = web.json_response({"ok": True})
+    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="None", max_age=28800, path="/")
+    return response
+
+
 async def api_admin_login(request: web.Request) -> web.Response:
     # The phone and PIN are server-side environment secrets, never sent to the
     # browser bundle. This low-cost PIN option is intentionally single-admin.
@@ -888,7 +903,7 @@ async def api_support_ticket(request: web.Request) -> web.Response:
 def register_wallet_api(app: web.Application, bot, verification_bot=None) -> None:
     app["telegram_bot"] = bot
     app["verification_bot"] = verification_bot
-    app.router.add_post("/api/v1/admin/login", api_admin_login)
+    app.router.add_post("/api/v1/admin/session", api_admin_session_from_customer)\n    app.router.add_post("/api/v1/admin/login", api_admin_login)
     app.router.add_post("/api/v1/admin/logout", api_admin_logout)
     app.router.add_get("/api/v1/admin/overview", api_admin_overview)
     app.router.add_post("/api/v1/admin/topups/{request_id}", api_admin_topup_action)
