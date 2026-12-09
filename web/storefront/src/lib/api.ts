@@ -104,6 +104,9 @@ export async function apiCreateTopup(amount: number, bank: "dc" | "alif") {
     method: "POST", body: JSON.stringify({ amount_somoni: amount, bank }),
   });
 }
+export async function apiCancelTopup(requestId: number) {
+  return api<{ ok: boolean; request_id: number; status: string }>(`/wallet/topups/${requestId}/cancel`, { method: "POST", body: JSON.stringify({}) });
+}
 export async function apiSubmitTopupProof(requestId: number, receipt: File) {
   const form = new FormData();
   form.append("receipt", receipt);
