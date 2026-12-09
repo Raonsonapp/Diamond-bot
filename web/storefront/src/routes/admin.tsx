@@ -12,7 +12,7 @@ type AdminData = {
   orders: Array<{ id: number; user_id: number; product_id: number; recipient: string; amount_somoni: number; status: string; created_at: string | null }>;
   topups: Array<{ id: number; user_id: number; amount_somoni: number; bank: string; proof_submitted: boolean; created_at: string | null }>;
 };
-type AdminTab = "receipts" | "orders" | "packages" | "stats";
+type AdminTab = "overview" | "receipts" | "orders" | "packages" | "stats";
 
 async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -29,7 +29,7 @@ function AdminPage() {
   const [data, setData] = useState<AdminData | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<AdminTab>("receipts");
+  const [tab, setTab] = useState<AdminTab>("overview");
 
   const load = useCallback(async (): Promise<boolean> => {
     try { setData(await adminApi<AdminData>("/overview")); return true; }
@@ -75,6 +75,7 @@ function AdminPage() {
   }
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
+    { id: "overview", label: "Шарҳи умумӣ" },
     { id: "receipts", label: "Чекҳо", count: data?.topups.length ?? 0 },
     { id: "orders", label: "Фармоишҳо", count: data?.orders.length ?? 0 },
     { id: "packages", label: "Бастаҳо", count: data?.products.length ?? 0 },
@@ -96,11 +97,13 @@ function AdminPage() {
         </form> : <>
           <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
 
-          <nav aria-label="Қисмҳои панели админ" className="mt-4 flex gap-2 overflow-x-auto pb-2">
-            {tabs.map((item) => <button key={item.id} type="button" onClick={() => { setTab(item.id); setMessage(""); }} aria-pressed={tab === item.id} className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold transition-colors ${tab === item.id ? "border-gold bg-gold text-ink shadow-lg" : "glass-chip border-white/10 text-fg"}`}>
+          <nav aria-label="Қисмҳои панели админ" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {tabs.map((item) => <button key={item.id} type="button" onClick={() => { setTab(item.id); setMessage(""); }} aria-pressed={tab === item.id} className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition-colors ${tab === item.id ? "border-gold bg-gold text-ink shadow-lg" : "glass-chip border-white/10 text-fg"}`}>
               {item.label}{item.count !== undefined ? <span className={`rounded-full px-2 py-0.5 text-xs ${tab === item.id ? "bg-black/10" : "bg-white/10"}`}>{item.count}</span> : null}
             </button>)}
           </nav>
+
+          {tab === "overview" ? <section className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4"><div className="glass-card p-4"><p className="text-xs text-muted">Муштариён</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.users}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Бастаҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.products}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Фармоишҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.orders}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Чекҳои интизор</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.pending_topups || 0}</p></div></section> : null}
 
           {tab === "receipts" ? <section className="glass-card mt-3 p-4">
             <div><h3 className="font-semibold text-lg">Чекҳо ва дархостҳои баланс</h3><p className="mt-1 text-xs text-muted">Тасдиқ танҳо пас аз санҷидани воридшавии маблағ дар ҳисоби бонкӣ иҷозат аст.</p></div>
