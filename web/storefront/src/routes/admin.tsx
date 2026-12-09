@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SiteShell } from "@/components/site-shell";
 import { API_BASE } from "@/lib/api";
 
@@ -35,7 +35,7 @@ function AdminPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function login(event: React.FormEvent) {
+  async function login(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       await adminApi("/login", { method: "POST", body: JSON.stringify({ phone, pin }) });
