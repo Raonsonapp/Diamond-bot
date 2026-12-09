@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bot.db.models import (
     ApiOrderRequest, CustomerApiKey, Order, OrderStatus, Product, ProductCategory,
-    RegistrationChallenge, User, WalletTransaction, WalletTopupRequest,
+    RegistrationChallenge, User, WalletTransaction, WalletTopupRequest, FFDeviceSettings,
 )
 from bot.db.session import get_session
 from bot.config import config
@@ -899,6 +899,64 @@ async def api_support_ticket(request: web.Request) -> web.Response:
     return web.json_response({"ok": True}, status=202)
 
 
+
+async def api_ff_settings_get(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    async with get_session() as session:
+        row = await session.get(FFDeviceSettings, user_id)
+        if row is None:
+            return web.json_response({"settings": None})
+        return web.json_response({"settings": {
+            "device_model": row.device_model, "ram_gb": row.ram_gb,
+            "storage_gb": row.storage_gb, "refresh_rate_hz": row.refresh_rate_hz,
+            "graphics": row.graphics, "frame_rate": row.frame_rate,
+            "battery_mode": row.battery_mode,
+            "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        }})
+
+
+async def api_ff_settings_save(request: web.Request) -> web.Response:
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        body = await request.json()
+        model = str(body.get("device_model", "")).strip()
+        ram = body.get("ram_gb")
+        storage = body.get("storage_gb")
+        hz = body.get("refresh_rate_hz")
+        graphics = str(body.get("graphics", "smooth"))
+        frame_rate = str(body.get("frame_rate", "high"))
+        battery = str(body.get("battery_mode", "balanced"))
+        ram = int(ram) if ram not in (None, "") else None
+        storage = int(storage) if storage not in (None, "") else None
+        hz = int(hz) if hz not in (None, "") else None
+    except (TypeError, ValueError):
+        return web.json_response({"error": "invalid_settings"}, status=400)
+    if len(model) > 100 or (ram is not None and not 1 <= ram <= 64) or (storage is not None and not 8 <= storage <= 4096) or (hz is not None and not 30 <= hz <= 240):
+        return web.json_response({"error": "invalid_device_specs"}, status=400)
+    if graphics not in ("smooth", "standard", "high") or frame_rate not in ("normal", "high", "ultra") or battery not in ("performance", "balanced", "saving"):
+        return web.json_response({"error": "invalid_preference"}, status=400)
+    async with get_session() as session:
+        row = await session.get(FFDeviceSettings, user_id)
+        if row is None:
+            row = FFDeviceSettings(user_id=user_id)
+            session.add(row)
+        row.device_model = model
+        row.ram_gb = ram
+        row.storage_gb = storage
+        row.refresh_rate_hz = hz
+        row.graphics = graphics
+        row.frame_rate = frame_rate
+        row.battery_mode = battery
+        await session.commit()
+        await session.refresh(row)
+        updated_at = row.updated_at.isoformat() if row.updated_at else None
+    return web.json_response({"ok": True, "updated_at": updated_at})
+
+
 def register_wallet_api(app: web.Application, bot, verification_bot=None) -> None:
     app["telegram_bot"] = bot
     app["verification_bot"] = verification_bot
@@ -913,6 +971,8 @@ def register_wallet_api(app: web.Application, bot, verification_bot=None) -> Non
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
+    app.router.add_get("/api/v1/me/ff-settings", api_ff_settings_get)
+    app.router.add_put("/api/v1/me/ff-settings", api_ff_settings_save)
     app.router.add_put("/api/v1/profile", api_profile_update)
     app.router.add_get("/api/v1/wallet/transactions", api_wallet_transactions)
     app.router.add_get("/api/v1/me/avatar", api_me_avatar)
