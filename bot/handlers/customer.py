@@ -3167,7 +3167,7 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
         f"⚡ Frame rate: <b>{fps}</b>\n"
         f"🔋 Батарея: <b>{battery}</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
-        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст.\n"        + sensitivity_text + "\\n"
+        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст."\n        + sensitivity_text + "\n"
         "<i>Эзоҳ: ин интихобҳо профилро нигоҳ медоранд; онҳо танзимоти дохили бозиро аз фосила тағйир намедиҳанд. Имконоти FPS аз дастгоҳ ва версияи бозӣ вобастаанд.</i>",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
