@@ -20,3 +20,7 @@ class WalletTopupFlow(StatesGroup):
 class ApiAccessFlow(StatesGroup):
     setting_pin = State()
     checking_pin = State()
+
+
+class FFSettingsFlow(StatesGroup):
+    entering_device = State()
