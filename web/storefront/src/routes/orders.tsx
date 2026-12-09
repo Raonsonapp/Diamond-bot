@@ -2,10 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Receipt } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/site-shell";
-import { apiGetLedger, apiGetOrders } from "@/lib/api";
+import { apiGetOrders, apiGetTopups, type Topup } from "@/lib/api";
 import { t, useLang } from "@/lib/i18n";
 import { money, type Order } from "@/lib/orders";
-import type { LedgerRow } from "@/lib/wallet";
 
 export const Route = createFileRoute("/orders")({ component: OrdersPage });
 
@@ -13,11 +12,11 @@ function OrdersPage() {
   const { lang } = useLang();
   const [tab, setTab] = useState<"buys" | "topups">("buys");
   const [orders, setOrders] = useState<Order[]>([]);
-  const [rows, setRows] = useState<LedgerRow[]>([]);
+  const [topups, setTopups] = useState<Topup[]>([]);
 
   useEffect(() => {
     void apiGetOrders().then(setOrders);
-    void apiGetLedger().then((list) => setRows(list.filter((row) => row.amount > 0)));
+    void apiGetTopups().then(setTopups).catch(() => setTopups([]));
   }, []);
 
   return (
@@ -26,7 +25,7 @@ function OrdersPage() {
         <div className="flex items-end justify-between gap-3">
           <h1 className="font-display text-3xl font-semibold">{t(lang, "ordersTitle")}</h1>
           <p className="text-sm text-muted">
-            {(tab === "buys" ? orders.length : rows.length)} {t(lang, "pieces")}
+            {(tab === "buys" ? orders.length : topups.length)} {t(lang, "pieces")}
           </p>
         </div>
         <div className="glass-card mt-4 grid grid-cols-2 p-1">
@@ -77,13 +76,19 @@ function OrdersPage() {
             ))}
           </ul>
         ) : null}
-        {tab === "topups" && rows.length === 0 ? <p className="mt-6 text-sm text-muted">{t(lang, "historyEmpty")}</p> : null}
+        {tab === "topups" && topups.length === 0 ? <p className="mt-6 text-sm text-muted">{t(lang, "historyEmpty")}</p> : null}
         {tab === "topups" ? (
           <ul className="mt-3 space-y-2">
-            {rows.map((row) => (
-              <li key={row.id} className="glass-card flex items-center justify-between px-4 py-3 text-sm">
-                <span>{row.label}</span>
-                <span className="font-semibold tabular-nums text-gold">+{money(row.amount)}</span>
+            {topups.map((item) => (
+              <li key={item.request_id} className="glass-card flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold">#{item.request_id} · {item.bank === "dc" ? "Душанбе Сити" : "Алиф Мобайл"}</p>
+                  <p className="mt-1 text-xs text-muted">{item.created_at ? new Date(item.created_at).toLocaleString(lang === "tg" ? "tg-TJ" : lang === "ru" ? "ru-RU" : "en-US") : "—"} · {item.proof_submitted ? "Чек фиристода шуд" : "Чек пешниҳод нашудааст"}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-semibold tabular-nums text-gold">{money(item.amount_somoni)} TJS</p>
+                  <p className={`mt-1 text-xs ${item.status === "approved" ? "text-emerald-300" : item.status === "rejected" ? "text-danger" : "text-muted"}`}>{item.status === "approved" ? "Тасдиқ шуд" : item.status === "rejected" ? "Рад шуд" : "Интизор"}</p>
+                </div>
               </li>
             ))}
           </ul>
