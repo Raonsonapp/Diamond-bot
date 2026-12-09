@@ -40,6 +40,7 @@ function ProfilePage() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [phone, setPhone] = useState("");
   const [registered, setRegistered] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [telegramUsername, setTelegramUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [challenge, setChallenge] = useState("");
@@ -67,6 +68,7 @@ function ProfilePage() {
       if (!response.ok) return;
       const profile = await response.json();
       setRegistered(true);
+      setIsAdmin(Boolean(profile.is_admin));
       setPhone(profile.phone ?? "");
       setTelegramUsername(profile.username ?? "");
       setAvatarUrl(profile.avatar_url ? `${profile.avatar_url}?v=${Date.now()}` : "");
@@ -132,6 +134,7 @@ function ProfilePage() {
         throw new Error(messages[data.error] || data.message || "Тасдиқ иҷро нашуд.");
       }
       setRegistered(true);
+      setIsAdmin(Boolean(data.user.is_admin));
       setPhone(data.user.phone || phone);
       setTelegramUsername(data.user.username || "");
       if (data.user.name) setName(data.user.name);
@@ -261,6 +264,7 @@ function ProfilePage() {
 
         <p className="glass-card mt-3 p-4 text-sm text-muted">{t(lang, "quickLoginNote")}</p>
 
+        {isAdmin ? <Link to="/admin" className="glass-card mt-3 flex min-h-14 items-center gap-3 px-4"><Shield className="size-5 text-gold" /><span className="flex-1 font-semibold">Панели администратор</span><ChevronRight className="size-4 text-muted" /></Link> : null}
         <div className="glass-card mt-3 divide-y divide-line overflow-hidden">
           <Link to="/settings" className="flex min-h-14 items-center gap-3 px-4">
             <Settings className="size-5 text-gold" />
