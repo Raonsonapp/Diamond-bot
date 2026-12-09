@@ -102,7 +102,7 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
                 _button(text="👤 Профил", callback_data="menu:profile", style="primary"),
             ],
             [
-                _button(text="🎮 Танзимоти Free Fire", url="https://taj-donator-storefront.vercel.app/ff-settings", style="success"),
+                _button(text="🎮 Танзимоти Free Fire", callback_data="ffsettings:open", style="success"),
             ],
             [
                 _button(text="🤝 Реферал", callback_data="menu:referral", style="primary"),
