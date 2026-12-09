@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, CircleHelp, CreditCard, Gem, Gift, LayoutGrid, LifeBuoy, Search, ShoppingCart, Trophy } from "lucide-react";
+import { BadgeCheck, CircleHelp, CreditCard, Gamepad2, Gem, Gift, LayoutGrid, LifeBuoy, Search, ShoppingCart, Trophy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { GameMark } from "@/components/game-mark";
 import { SiteShell } from "@/components/site-shell";
@@ -139,6 +139,7 @@ function Home() {
           </span>
         </Link>
 
+        <Link to="/ff-settings" className="glass-card mt-3 flex items-center gap-3 p-4"><span className="grid size-11 place-items-center rounded-xl bg-gold/15 text-gold"><Gamepad2 className="size-5" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Танзимоти Free Fire</span><span className="block text-xs text-muted">Телефон, графика ва иҷроиш</span></span><span className="text-sm text-muted">Кушодан →</span></Link>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Link to="/games" search={{ q: "", cat: "all" }} className="glass-card px-2 py-4 text-xs font-semibold">
             <Trophy className="mx-auto mb-2 size-6 text-gold" />

@@ -60,6 +60,21 @@ class User(Base):
     orders: Mapped[list["Order"]] = relationship(back_populates="user")
 
 
+class FFDeviceSettings(Base):
+    """Customer-owned Free Fire device/performance preferences shared by web and Telegram."""
+    __tablename__ = "bot_ff_device_settings"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("bot_users.id"), primary_key=True)
+    device_model: Mapped[str] = mapped_column(String(100), default="")
+    ram_gb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    storage_gb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    refresh_rate_hz: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    graphics: Mapped[str] = mapped_column(String(24), default="smooth")
+    frame_rate: Mapped[str] = mapped_column(String(24), default="high")
+    battery_mode: Mapped[str] = mapped_column(String(24), default="balanced")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class Product(Base):
     """A diamond package or Telegram Stars/Premium package the bot sells."""
 

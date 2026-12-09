@@ -52,6 +52,25 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const apiGetMe = () => api<ApiUser>("/me");
+
+export type FFDeviceSettings = {
+  device_model: string;
+  ram_gb: number | null;
+  storage_gb: number | null;
+  refresh_rate_hz: number | null;
+  graphics: "smooth" | "standard" | "high";
+  frame_rate: "normal" | "high" | "ultra";
+  battery_mode: "performance" | "balanced" | "saving";
+  updated_at?: string | null;
+};
+export async function apiGetFFSettings(): Promise<FFDeviceSettings | null> {
+  const data = await api<{ settings: FFDeviceSettings | null }>("/me/ff-settings");
+  return data.settings;
+}
+export async function apiSaveFFSettings(settings: FFDeviceSettings): Promise<void> {
+  await api("/me/ff-settings", { method: "PUT", body: JSON.stringify(settings) });
+}
+
 export async function apiGetBalance(): Promise<number> {
   const user = await apiGetMe();
   return Number(user.wallet_balance_somoni || 0);
