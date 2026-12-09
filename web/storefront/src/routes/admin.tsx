@@ -1,0 +1,98 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { SiteShell } from "@/components/site-shell";
+import { API_BASE } from "@/lib/api";
+
+export const Route = createFileRoute("/admin")({ component: AdminPage });
+
+type Product = { id: number; name: string; category: string; quantity: number; price_somoni: number; active: boolean };
+type AdminData = {
+  stats: { users: number; products: number; orders: number };
+  products: Product[];
+  orders: Array<{ id: number; user_id: number; product_id: number; recipient: string; amount_somoni: number; status: string; created_at: string | null }>;
+};
+
+async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const response = await fetch(`${API_BASE}/api/v1/admin${path}`, { ...init, headers, credentials: "include", cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "request_failed");
+  return data as T;
+}
+
+function AdminPage() {
+  const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
+  const [data, setData] = useState<AdminData | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setData(await adminApi<AdminData>("/overview")); }
+    catch { setData(null); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function login(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      await adminApi("/login", { method: "POST", body: JSON.stringify({ phone, pin }) });
+      await load();
+      setMessage("Воридшавӣ бомуваффақият.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Хатои воридшавӣ");
+    } finally { setBusy(false); }
+  }
+
+  async function saveProduct(product: Product) {
+    setBusy(true); setMessage("");
+    try {
+      await adminApi(`/products/${product.id}`, { method: "PATCH", body: JSON.stringify({ price_somoni: product.price_somoni, active: product.active }) });
+      setMessage(`Маҳсулоти #${product.id} нав шуд.`);
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Нарх нигоҳ дошта нашуд");
+    } finally { setBusy(false); }
+  }
+
+  async function logout() {
+    try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { setData(null); setPin(""); }
+  }
+
+  return (
+    <SiteShell>
+      <div className="mx-auto max-w-5xl px-4 py-5">
+        <div className="flex items-center justify-between gap-3">
+          <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-gold">TAJ DONATOR</p><h1 className="mt-1 font-display text-3xl font-semibold">Admin Panel</h1></div>
+          <Link to="/" className="glass-chip rounded-full px-4 py-2 text-sm">← Сайт</Link>
+        </div>
+        {!data ? <form onSubmit={login} className="glass-card mt-5 space-y-3 p-5">
+          <h2 className="font-semibold">Воридшавии администратор</h2>
+          <label className="block text-sm text-muted">Рақами телефон<input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="username" required className="glass-chip mt-2 min-h-12 w-full rounded-xl px-4 text-fg" placeholder="+992..." /></label>
+          <label className="block text-sm text-muted">PIN<input value={pin} onChange={(e) => setPin(e.target.value)} type="password" inputMode="numeric" autoComplete="current-password" required className="glass-chip mt-2 min-h-12 w-full rounded-xl px-4 text-fg" placeholder="••••" /></label>
+          <button disabled={busy} className="min-h-12 w-full rounded-full bg-gold font-bold text-ink disabled:opacity-50">{busy ? "Санҷиш…" : "Ворид шудан"}</button>
+        </form> : <>
+          <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {([["Муштариён", data.stats.users], ["Маҳсулот", data.stats.products], ["Фармоишҳо", data.stats.orders]] as const).map(([label, value]) => <div key={label} className="glass-card p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl font-bold text-gold">{value}</p></div>)}
+          </div>
+          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Маҳсулот ва нархҳо</h3><div className="mt-3 space-y-3">{data.products.map((product) => <ProductEditor key={product.id} product={product} disabled={busy} onSave={saveProduct} />)}</div></section>
+          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Фармоишҳои охирин</h3><div className="mt-3 space-y-2">{data.orders.map((order) => <article key={order.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm"><div className="flex justify-between gap-3"><strong>#{order.id} · {order.amount_somoni} TJS</strong><span className="text-gold">{order.status}</span></div><p className="mt-1 text-xs text-muted">User {order.user_id} · Product {order.product_id} · ID {order.recipient}</p></article>)}</div></section>
+        </>}
+        {message ? <p className="glass-card mt-3 p-3 text-sm">{message}</p> : null}
+        <p className="mt-4 text-xs text-muted">Тасдиқи чекҳо ва воридшавии маблағ бояд танҳо баъди санҷиши воқеии амалиёти бонкӣ анҷом дода шавад.</p>
+      </div>
+    </SiteShell>
+  );
+}
+
+function ProductEditor({ product, disabled, onSave }: { product: Product; disabled: boolean; onSave: (product: Product) => void }) {
+  const [price, setPrice] = useState(String(product.price_somoni));
+  const [active, setActive] = useState(product.active);
+  return <div className="rounded-xl border border-white/10 bg-white/[.035] p-3">
+    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{product.name}</p><p className="text-xs text-muted">{product.category} · {product.quantity} дона · ID {product.id}</p></div><label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />Фаъол</label></div>
+    <div className="mt-3 flex gap-2"><input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="glass-chip min-h-11 min-w-0 flex-1 rounded-xl px-3" /><button disabled={disabled || !Number.isFinite(Number(price)) || Number(price) < 0} onClick={() => onSave({ ...product, price_somoni: Number(price), active })} className="rounded-full bg-gold px-4 text-sm font-bold text-ink disabled:opacity-50">Сабт</button></div>
+  </div>;
+}
