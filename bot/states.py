@@ -24,3 +24,5 @@ class ApiAccessFlow(StatesGroup):
 
 class FFSettingsFlow(StatesGroup):
     entering_device = State()
+    entering_ram = State()
+    entering_storage = State()
