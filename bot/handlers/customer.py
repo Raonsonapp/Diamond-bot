@@ -3132,16 +3132,16 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     await state.clear()
     sensitivity = _ff_sensitivity_preset(data["device_model"], data["ram_gb"])
     sensitivity_text = (
-        "\\n\\n🎯 <b>ҲАССОСИЯТИ ТАВСИЯВӢ</b>\\n"
-        "━━━━━━━━━━━━━━━━━━\\n"
-        f"1. Обзор: <b>{sensitivity['general']}</b>\\n"
-        f"2. Коллиматор: <b>{sensitivity['red_dot']}</b>\\n"
-        f"3. 2x прицел: <b>{sensitivity['2x']}</b>\\n"
-        f"4. 4x прицел: <b>{sensitivity['4x']}</b>\\n"
-        f"5. Снайперский прицел: <b>{sensitivity['sniper']}</b>\\n"
-        f"6. Камераи озод: <b>{sensitivity['free_look']}</b>\\n"
-        f"🔥 Тугмаи оташ: <b>{sensitivity['fire_button']}%</b>\\n"
-        f"Профил: <i>{html.escape(str(sensitivity['profile']))}</i>\\n"
+        "\n\n🎯 <b>ҲАССОСИЯТИ ТАВСИЯВӢ</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"1. Обзор: <b>{sensitivity['general']}</b>\n"
+        f"2. Коллиматор: <b>{sensitivity['red_dot']}</b>\n"
+        f"3. 2x прицел: <b>{sensitivity['2x']}</b>\n"
+        f"4. 4x прицел: <b>{sensitivity['4x']}</b>\n"
+        f"5. Снайперский прицел: <b>{sensitivity['sniper']}</b>\n"
+        f"6. Камераи озод: <b>{sensitivity['free_look']}</b>\n"
+        f"🔥 Тугмаи оташ: <b>{sensitivity['fire_button']}%</b>\n"
+        f"Профил: <i>{html.escape(str(sensitivity['profile']))}</i>\n"
         "Қиматҳоро дар танзимоти дохили Free Fire ворид кунед ва мувофиқи ҳисси бозӣ ислоҳ намоед."
     )
     await message.answer(
