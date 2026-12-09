@@ -12,21 +12,34 @@ const EMPTY: FFDeviceSettings = {
 };
 
 type SensitivityPreset = { title: string; values: [string, number][]; fire: number };
-function getSensitivityPreset(model: string, ram: number | null): SensitivityPreset {
-  const normalized = model.toLowerCase().replaceAll("-", " ");
-  if (normalized.includes("redmi note 13")) return {
-    title: "Redmi Note 13 · пресети ҷомеавӣ",
-    values: [["Обзор", 161], ["Коллиматор", 155], ["2x прицел", 153], ["4x прицел", 149], ["Снайперский прицел", 102], ["Камераи озод", 125]],
-    fire: 42,
-  };
-  const tier = (ram ?? 4) >= 12 ? "Иҷроиши баланд" : (ram ?? 4) >= 6 ? "Мувозинат" : "Телефони одӣ";
-  const values: [string, number][] = (ram ?? 4) >= 12
-    ? [["Обзор", 180], ["Коллиматор", 170], ["2x прицел", 160], ["4x прицел", 150], ["Снайперский прицел", 95], ["Камераи озод", 140]]
-    : (ram ?? 4) >= 6
-      ? [["Обзор", 170], ["Коллиматор", 160], ["2x прицел", 155], ["4x прицел", 145], ["Снайперский прицел", 90], ["Камераи озод", 135]]
-      : [["Обзор", 160], ["Коллиматор", 150], ["2x прицел", 145], ["4x прицел", 135], ["Снайперский прицел", 85], ["Камераи озод", 125]];
-  return { title: tier + " · пресети умумӣ", values, fire: (ram ?? 4) >= 6 ? 46 : 44 };
+function getSensitivityPreset(model: string, ram: number | null, refreshHz: number | null): SensitivityPreset {
+  const normalized = model.toLowerCase().replaceAll("-", " ").trim().replace(/\\s+/g, " ");
+  const safeRam = Math.max(1, Math.min(64, ram ?? 4));
+  const hz = Math.max(30, Math.min(240, refreshHz ?? 60));
+  // Keep the same formula as the Telegram bot so both surfaces show identical values.
+  const fingerprint = [...normalized].reduce((sum, char, index) => sum + (index + 1) * char.charCodeAt(0), 0) % 7 - 3;
+  let performance = (safeRam - 4) * 0.65 + (hz - 60) * 0.035;
+  let family = "Personalized";
+  if (["poco", "rog", "redmagic", "black shark", "gaming"].some((tag) => normalized.includes(tag))) {
+    performance += 2; family = "Gaming";
+  } else if (["iphone", "galaxy s", "galaxy z", "oneplus"].some((tag) => normalized.includes(tag))) {
+    performance += 1; family = "Premium";
+  } else if (["redmi", "galaxy a", "realme c", "oppo a", "vivo y"].some((tag) => normalized.includes(tag))) {
+    family = "Everyday";
+  }
+  const bounded = (number: number) => Math.max(0, Math.min(200, Math.round(number)));
+  const values: [string, number][] = [
+    ["Обзор", bounded(168 + performance + fingerprint)],
+    ["Коллиматор", bounded(158 + performance * 0.9 + fingerprint)],
+    ["2x прицел", bounded(150 + performance * 0.75 + fingerprint)],
+    ["4x прицел", bounded(142 + performance * 0.55 + fingerprint)],
+    ["Снайперский прицел", bounded(88 + performance * 0.25 + fingerprint)],
+    ["Камераи озод", bounded(132 + performance * 0.65 + fingerprint)],
+  ];
+  const fire = Math.max(25, Math.min(70, Math.round(44 + (safeRam - 4) * 0.25 + fingerprint * 0.5)));
+  return { title: family + " · барои " + model, values, fire };
 }
+
 
 function FFSettingsPage() {
   const [value, setValue] = useState<FFDeviceSettings>(EMPTY);
@@ -78,13 +91,13 @@ function FFSettingsPage() {
             </div>
             <div><label className={label}>Басомади экран (Hz)</label><select className={field} value={value.refresh_rate_hz ?? ""} onChange={(e) => update("refresh_rate_hz", e.target.value ? Number(e.target.value) : null)}><option value="">Намедонам</option><option value="60">60 Hz</option><option value="90">90 Hz</option><option value="120">120 Hz</option><option value="144">144 Hz</option><option value="165">165 Hz</option></select></div>
             {value.device_model.trim().length > 1 ? (() => {
-              const preset = getSensitivityPreset(value.device_model, value.ram_gb);
+              const preset = getSensitivityPreset(value.device_model, value.ram_gb, value.refresh_rate_hz);
               return <section className="rounded-2xl border border-gold/30 bg-bg p-4">
                 <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">🎯 Ҳассосияти Free Fire</h2><span className="rounded-full bg-gold/15 px-2 py-1 text-xs text-gold">0–200</span></div>
                 <p className="mt-1 text-xs text-muted">{preset.title}</p>
                 <div className="mt-3 divide-y divide-line">{preset.values.map(([name, number], index) => <div key={name} className="flex items-center justify-between py-2"><span className="text-sm text-muted">{index + 1}. {name}</span><strong className="text-lg tabular-nums">{number}</strong></div>)}</div>
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-gold/10 p-3"><span className="text-sm font-medium">🔥 Тугмаи оташ</span><strong className="text-xl text-gold">{preset.fire}%</strong></div>
-                <p className="mt-3 text-xs leading-relaxed text-muted">Ин пресети ибтидоии ҷомеавӣ аст, на танзимоти расмии Garena. Қиматҳоро дар бозӣ санҷед ва мувофиқи дастгоҳ ислоҳ кунед.</p>
+                <p className="mt-3 text-xs leading-relaxed text-muted">Ин профили худкори ибтидоӣ аз рӯи модели телефон, RAM ва Hz ҳисоб шудааст; танзимоти расмии Garena ё натиҷаи кафолатнок нест. Дар бозӣ санҷида, мувофиқ кунед.</p>
               </section>;
             })() : null}
             <div className="border-t border-line pt-4"><h2 className="font-semibold">Графика ва иҷроиш</h2><div className="mt-3 grid grid-cols-2 gap-3">
