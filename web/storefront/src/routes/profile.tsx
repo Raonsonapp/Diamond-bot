@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Gift, Globe, Headphones, Instagram, Lock, Moon, Receipt, Send, Settings, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/site-shell";
-import { apiGetLedger, apiGetName, apiGetOrders, apiSaveName } from "@/lib/api";
+import { API_BASE, apiGetLedger, apiGetName, apiGetOrders, apiSaveName } from "@/lib/api";
 import { t, useLang, type Lang } from "@/lib/i18n";
 import { money } from "@/lib/orders";
 import { loadReviews, type ReviewItem } from "@/lib/shop-ai";
@@ -65,7 +65,7 @@ function ProfilePage() {
       setVerificationUrl(savedUrl);
       setPhone(savedPhone);
     }
-    void fetch("/api/v1/me", { credentials: "include" }).then(async (response) => {
+    void fetch(`${API_BASE}/api/v1/me`, { credentials: "include", cache: "no-store" }).then(async (response) => {
       if (!response.ok) return;
       const profile = await response.json();
       setRegistered(true);
@@ -90,7 +90,7 @@ function ProfilePage() {
     setRegistrationBusy(true);
     setRegistrationMessage("Дархост фиристода мешавад…");
     try {
-      const response = await fetch("/api/v1/auth/registration/start", {
+      const response = await fetch(`${API_BASE}/api/v1/auth/registration/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -119,7 +119,7 @@ function ProfilePage() {
     setRegistrationBusy(true);
     setRegistrationMessage("Рамз санҷида мешавад…");
     try {
-      const response = await fetch("/api/v1/auth/registration/verify", {
+      const response = await fetch(`${API_BASE}/api/v1/auth/registration/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -138,7 +138,7 @@ function ProfilePage() {
       setPhone(data.user.phone || phone);
       setTelegramUsername(data.user.username || "");
       if (data.user.name) setName(data.user.name);
-      setAvatarUrl(`/api/v1/me/avatar?v=${Date.now()}`);
+      setAvatarUrl(`${API_BASE}/api/v1/me/avatar?v=${Date.now()}`);
       setRegistrationMessage("Бақайдгирӣ бомуваффақият анҷом ёфт!");
       setChallenge("");
       setVerificationUrl("");
