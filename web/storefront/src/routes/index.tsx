@@ -1,5 +1,5 @@
-import { Gamepad2, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, CircleHelp, CreditCard, Gem, Gift, LayoutGrid, LifeBuoy, Search, ShoppingCart, Trophy } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BadgeCheck, CircleHelp, CreditCard, Gamepad2, Gem, Gift, LayoutGrid, LifeBuoy, Search, ShoppingCart, Trophy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { GameMark } from "@/components/game-mark";
 import { SiteShell } from "@/components/site-shell";
