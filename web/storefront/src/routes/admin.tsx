@@ -29,9 +29,9 @@ function AdminPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try { setData(await adminApi<AdminData>("/overview")); }
-    catch { setData(null); }
+  const load = useCallback(async (): Promise<boolean> => {
+    try { setData(await adminApi<AdminData>("/overview")); return true; }
+    catch { setData(null); return false; }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -40,7 +40,8 @@ function AdminPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       await adminApi("/login", { method: "POST", body: JSON.stringify({ phone, pin }) });
-      await load();
+      const loaded = await load();
+      if (!loaded) throw new Error("Сессияи админ кушода нашуд. Танзимоти серверро санҷед.");
       setMessage("Воридшавӣ бомуваффақият.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Хатои воридшавӣ");
@@ -85,7 +86,7 @@ function AdminPage() {
           <button disabled={busy} className="min-h-12 w-full rounded-full bg-gold font-bold text-ink disabled:opacity-50">{busy ? "Санҷиш…" : "Ворид шудан"}</button>
         </form> : <>
           <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {([["Муштариён", data.stats.users], ["Маҳсулот", data.stats.products], ["Фармоишҳо", data.stats.orders], ["Пуркуниҳои интизор", data.stats.pending_topups || 0]] as const).map(([label, value]) => <div key={label} className="glass-card p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl font-bold text-gold">{value}</p></div>)}
           </div>
           <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Маҳсулот ва нархҳо</h3><div className="mt-3 space-y-3">{data.products.map((product) => <ProductEditor key={product.id} product={product} disabled={busy} onSave={saveProduct} />)}</div></section>
