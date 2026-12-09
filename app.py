@@ -408,9 +408,9 @@ app.add_middleware(
         "https://taj-donator-storefront.vercel.app",
         "https://taj-donator.ehsonmahmadmurodov.workers.dev",
     ],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
     max_age=600,
 )
 
