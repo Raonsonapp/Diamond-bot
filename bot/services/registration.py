@@ -9,6 +9,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import CommandStart
 from aiogram.filters.command import CommandObject
 from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup, ReplyKeyboardRemove
+from sqlalchemy import select
 from aiogram.exceptions import (
     TelegramConflictError,
     TelegramNetworkError,
