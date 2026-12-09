@@ -82,11 +82,6 @@ function ProfilePage() {
   }
 
   async function startRegistration() {
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 7 || digits.length > 15) {
-      setRegistrationMessage("Рақами телефонро дуруст ворид кун.");
-      return;
-    }
     setRegistrationBusy(true);
     setRegistrationMessage("Дархост фиристода мешавад…");
     try {
@@ -94,7 +89,7 @@ function ProfilePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({}),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || data.error || "Хатои бақайдгирӣ");
@@ -102,7 +97,7 @@ function ProfilePage() {
       setVerificationUrl(data.verification_url);
       sessionStorage.setItem("td-registration-challenge", data.challenge);
       sessionStorage.setItem("td-registration-url", data.verification_url);
-      setRegistrationMessage("Акнун ба Telegram гузар ва тугмаи START-ро пахш кун. Рамзи 6-рақама ба ту меояд.");
+      setRegistrationMessage("Ба боти Telegram гузар, START-ро пахш кун ва тугмаи «Рақами телефони ман»-ро интихоб намо. Баъди тасдиқи рақам рамзи 6-рақама меояд.");
     } catch (error) {
       setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
     } finally {
@@ -196,7 +191,7 @@ function ProfilePage() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold">Регистрация тавассути Telegram</h2>
-              <p className="mt-1 text-xs text-muted">Рақамро дар сайт ворид кун, рамзи 6-рақама дар боти бақайдгирӣ меояд.</p>
+              <p className="mt-1 text-xs text-muted">Рақам танҳо тавассути тугмаи мубодилаи contact дар Telegram тасдиқ мешавад. Рақами дигарон ба корбарон нишон дода намешавад.</p>
             </div>
             {registered ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">Тасдиқ шуд</span> : null}
           </div>
@@ -207,17 +202,6 @@ function ProfilePage() {
             </div>
           ) : (
             <>
-              <label htmlFor="registration-phone" className="mt-4 block text-xs text-muted">Рақами телефон</label>
-              <input
-                id="registration-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="+992 900 00 00 00"
-                className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-sm"
-              />
               {!challenge ? (
                 <button type="button" disabled={registrationBusy} onClick={() => void startRegistration()} className="mt-3 min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
                   {registrationBusy ? "Лаҳза…" : "Гирифтани рамзи 6-рақама"}

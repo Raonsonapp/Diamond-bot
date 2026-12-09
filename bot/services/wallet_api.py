@@ -25,6 +25,15 @@ from bot.formatting import format_price
 log = logging.getLogger(__name__)
 
 
+def _normalize_phone(value: str) -> str:
+    digits = "".join(ch for ch in (value or "") if ch.isdigit())
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if len(digits) == 9:
+        digits = "992" + digits
+    return digits
+
+
 def _session_secret() -> bytes:
     from bot.config import config
     if not config.bot_token:
@@ -257,10 +266,9 @@ async def api_registration_start(request: web.Request) -> web.Response:
         raw_phone = str(body.get("phone", "")).strip()
     except Exception:
         return web.json_response({"error": "invalid_request"}, status=400)
-    digits = "".join(char for char in raw_phone if char.isdigit())
-    if not 7 <= len(digits) <= 15:
-        return web.json_response({"error": "invalid_phone", "message": "Рақами телефонро дуруст ворид кунед."}, status=400)
-    phone = ("+" if raw_phone.startswith("+") else "") + digits
+    # The phone number is collected only through Telegram request_contact.
+    # Never trust a number typed into the website for identity verification.
+    phone = None
     nonce = secrets.token_urlsafe(24)
     challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
     now = int(time.time())
@@ -312,7 +320,7 @@ async def api_registration_verify(request: web.Request) -> web.Response:
             user.telegram_photo_file_id = photo_file_id or user.telegram_photo_file_id
         challenge.consumed_at = now
         await session.commit()
-    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone, "is_admin": bool(phone and "".join(ch for ch in phone if ch.isdigit()) == "".join(ch for ch in os.getenv("TAJ_ADMIN_PHONE", "") if ch.isdigit()))}})
+    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone, "is_admin": bool(phone and _normalize_phone(phone) == _normalize_phone(os.getenv("TAJ_ADMIN_PHONE", "")))}})
     response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="None", max_age=1209600, path="/")
     return response
 
@@ -376,7 +384,7 @@ async def api_me(request: web.Request) -> web.Response:
             "username": user.username,
             "name": user.full_name,
             "phone": user.phone,
-            "is_admin": bool(user.phone and "".join(ch for ch in user.phone if ch.isdigit()) == "".join(ch for ch in os.getenv("TAJ_ADMIN_PHONE", "") if ch.isdigit())),
+            "is_admin": bool(user.phone and _normalize_phone(user.phone) == _normalize_phone(os.getenv("TAJ_ADMIN_PHONE", ""))),
             "avatar_url": "/api/v1/me/avatar" if user.telegram_photo_file_id else None,
             "wallet_balance_somoni": round(float(user.wallet_balance_somoni or 0), 2),
             "currency": "TJS",
