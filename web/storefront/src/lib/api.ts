@@ -9,7 +9,8 @@ import type { LedgerRow } from "@/lib/wallet";
 
 // Vercel rewrites /api/v1/* to the private Hugging Face Space API.
 // Keep this same-origin so browser session cookies are not third-party.
-export const API_BASE = "";
+export const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "";
 
 export type ApiUser = {
   telegram_user_id: number;
