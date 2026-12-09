@@ -59,11 +59,9 @@ function ProfilePage() {
     void loadReviews().then(setReviews);
     const savedChallenge = sessionStorage.getItem("td-registration-challenge") ?? "";
     const savedUrl = sessionStorage.getItem("td-registration-url") ?? "";
-    const savedPhone = sessionStorage.getItem("td-registration-phone") ?? "";
     if (savedChallenge && savedUrl) {
       setChallenge(savedChallenge);
       setVerificationUrl(savedUrl);
-      setPhone(savedPhone);
     }
     void fetch(`${API_BASE}/api/v1/me`, { credentials: "include", cache: "no-store" }).then(async (response) => {
       if (!response.ok) return;
@@ -102,7 +100,6 @@ function ProfilePage() {
       setVerificationUrl(data.verification_url);
       sessionStorage.setItem("td-registration-challenge", data.challenge);
       sessionStorage.setItem("td-registration-url", data.verification_url);
-      sessionStorage.setItem("td-registration-phone", phone);
       setRegistrationMessage("Акнун ба Telegram гузар ва тугмаи START-ро пахш кун. Рамзи 6-рақама ба ту меояд.");
     } catch (error) {
       setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
@@ -145,7 +142,6 @@ function ProfilePage() {
       setOtp("");
       sessionStorage.removeItem("td-registration-challenge");
       sessionStorage.removeItem("td-registration-url");
-      sessionStorage.removeItem("td-registration-phone");
     } catch (error) {
       setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
     } finally {
