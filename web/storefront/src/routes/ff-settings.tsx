@@ -13,7 +13,7 @@ const EMPTY: FFDeviceSettings = {
 
 type SensitivityPreset = { title: string; values: [string, number][]; fire: number };
 function getSensitivityPreset(model: string, ram: number | null, refreshHz: number | null): SensitivityPreset {
-  const normalized = model.toLowerCase().replaceAll("-", " ").trim().replace(/\\s+/g, " ");
+  const normalized = model.toLowerCase().replaceAll("-", " ").trim().replace(/\s+/g, " ");
   const safeRam = Math.max(1, Math.min(64, ram ?? 4));
   const hz = Math.max(30, Math.min(240, refreshHz ?? 60));
   // Keep the same formula as the Telegram bot so both surfaces show identical values.
