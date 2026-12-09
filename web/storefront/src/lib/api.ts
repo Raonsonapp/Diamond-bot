@@ -1,13 +1,15 @@
 /**
  * Single source of truth for customer data: the TAJ DONATOR bot API.
- * No wallet balance, payment, order, or phone data is trusted from localStorage.
+ * Route API calls through the storefront origin. This keeps the signed
+ * HttpOnly session cookie first-party on mobile browsers, which commonly
+ * block third-party cookies for a Vercel -> Hugging Face cross-site request.
  */
 import type { Order } from "@/lib/orders";
 import type { LedgerRow } from "@/lib/wallet";
 
-export const API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "https://mahmadmurodov-ff-margedar-bot.hf.space";
+// Vercel rewrites /api/v1/* to the private Hugging Face Space API.
+// Keep this same-origin so browser session cookies are not third-party.
+export const API_BASE = "";
 
 export type ApiUser = {
   telegram_user_id: number;
@@ -37,7 +39,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}/api/v1${path}`, {
     ...init,
     headers,
-    credentials: "include",
+    credentials: "same-origin",
     cache: "no-store",
   });
   const data = await response.json().catch(() => ({}));
@@ -66,27 +68,31 @@ export async function apiSavePhone(_phone: string): Promise<void> {
   throw new Error("Рақами телефон танҳо ҳангоми бақайдгирии тасдиқшуда сабт мешавад.");
 }
 export async function apiGetLedger(): Promise<LedgerRow[]> {
-  try { const data = await api<{ transactions: Array<{ id: number; amount_somoni: number; kind: string; note: string | null; created_at: string | null }> }>("/wallet/transactions");
-  return data.transactions.map((row) => ({
-    id: String(row.id),
-    amount: Number(row.amount_somoni),
-    label: row.note || row.kind,
-    at: row.created_at || "",
-  })); } catch { return []; }
+  try {
+    const data = await api<{ transactions: Array<{ id: number; amount_somoni: number; kind: string; note: string | null; created_at: string | null }> }>("/wallet/transactions");
+    return data.transactions.map((row) => ({
+      id: String(row.id),
+      amount: Number(row.amount_somoni),
+      label: row.note || row.kind,
+      at: row.created_at || "",
+    }));
+  } catch { return []; }
 }
 export async function apiGetOrders(): Promise<Order[]> {
-  try { const data = await api<{ orders: Array<{ order_id: number; product: string; recipient: string; amount_somoni: number; status: string; created_at: string | null }> }>("/orders");
-  return data.orders.map((row) => ({
-    id: String(row.order_id),
-    gameName: row.product,
-    gameSlug: "freefire",
-    packLabel: row.product,
-    playerId: row.recipient,
-    nickname: row.recipient,
-    price: Number(row.amount_somoni),
-    method: "alif",
-    createdAt: row.created_at || "",
-  } as Order)); } catch { return []; }
+  try {
+    const data = await api<{ orders: Array<{ order_id: number; product: string; recipient: string; amount_somoni: number; status: string; created_at: string | null }> }>("/orders");
+    return data.orders.map((row) => ({
+      id: String(row.order_id),
+      gameName: row.product,
+      gameSlug: "freefire",
+      packLabel: row.product,
+      playerId: row.recipient,
+      nickname: row.recipient,
+      price: Number(row.amount_somoni),
+      method: "alif",
+      createdAt: row.created_at || "",
+    } as Order));
+  } catch { return []; }
 }
 export async function apiGetTopups(): Promise<Topup[]> {
   const data = await api<{ topups: Topup[] }>("/wallet/topups");
