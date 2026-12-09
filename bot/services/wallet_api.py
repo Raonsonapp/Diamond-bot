@@ -752,10 +752,11 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
         InlineKeyboardButton(text="❌ Рад", callback_data=f"wallet:reject:{request_id_raw}"),
     ]])
     from aiogram.types import BufferedInputFile
-    file = BufferedInputFile(content, filename=filename)
     delivered = False
     for target in targets:
         try:
+            # Create a fresh upload object for every recipient; Telegram consumes the stream.
+            file = BufferedInputFile(content, filename=filename)
             if mime.startswith("image/"):
                 await request.app["telegram_bot"].send_photo(
                     target, file, caption=caption, reply_markup=keyboard
