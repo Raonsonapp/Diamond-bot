@@ -12,7 +12,7 @@ type AdminData = {
   orders: Array<{ id: number; user_id: number; product_id: number; recipient: string; amount_somoni: number; status: string; created_at: string | null }>;
   topups: Array<{ id: number; user_id: number; amount_somoni: number; bank: string; proof_submitted: boolean; created_at: string | null }>;
 };
-type AdminTab = "overview" | "receipts" | "orders" | "packages" | "stats";
+type AdminTab = "receipts" | "orders" | "packages" | "stats";
 
 async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -29,19 +29,25 @@ function AdminPage() {
   const [data, setData] = useState<AdminData | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const [tab, setTab] = useState<AdminTab>("receipts");
 
   const load = useCallback(async (): Promise<boolean> => {
     try { setData(await adminApi<AdminData>("/overview")); return true; }
     catch { setData(null); return false; }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    if (sessionStorage.getItem("td-admin-logout-manual") === "1") return () => { active = false; };
+    void adminApi("/session", { method: "POST", body: "{}" }).then(() => load()).catch(() => { if (active) setData(null); });
+    return () => { active = false; };
+  }, [load]);
 
   async function login(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       await adminApi("/login", { method: "POST", body: JSON.stringify({ phone, pin }) });
+      sessionStorage.removeItem("td-admin-logout-manual");
       const loaded = await load();
       if (!loaded) throw new Error("Сессияи админ кушода нашуд. Танзимоти серверро санҷед.");
       setMessage("Воридшавӣ бомуваффақият.");
@@ -71,7 +77,7 @@ function AdminPage() {
   }
 
   async function logout() {
-    try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { setData(null); setPin(""); }
+    try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { sessionStorage.setItem("td-admin-logout-manual", "1"); setData(null); setPin(""); }
   }
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
@@ -97,14 +103,14 @@ function AdminPage() {
         </form> : <>
           <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
 
-          <nav aria-label="Қисмҳои панели админ" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {tabs.map((item) => <button key={item.id} type="button" onClick={() => { setTab(item.id); setMessage(""); }} aria-pressed={tab === item.id} className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition-colors ${tab === item.id ? "border-gold bg-gold text-ink shadow-lg" : "glass-chip border-white/10 text-fg"}`}>
+          <nav aria-label="Қисмҳои асосии панели админ" className="mt-4 grid grid-cols-2 gap-3">
+            {tabs.map((item) => <button key={item.id} type="button" onClick={() => { setTab(item.id); setMessage(""); }} aria-pressed={tab === item.id} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border px-3 py-4 text-center text-base font-bold transition-colors ${tab === item.id ? "border-gold bg-gold text-ink shadow-lg" : "glass-chip border-white/10 text-fg"}`}>
               {item.label}{item.count !== undefined ? <span className={`rounded-full px-2 py-0.5 text-xs ${tab === item.id ? "bg-black/10" : "bg-white/10"}`}>{item.count}</span> : null}
             </button>)}
           </nav>
 
-          {tab === "overview" ? <section className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4"><div className="glass-card p-4"><p className="text-xs text-muted">Муштариён</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.users}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Бастаҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.products}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Фармоишҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.orders}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Чекҳои интизор</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.pending_topups || 0}</p></div></section> : null}
-
+          <section className="mt-3 grid grid-cols-2 gap-3"><div className="glass-card p-4"><p className="text-xs text-muted">Муштариён</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.users}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Бастаҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.products}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Фармоишҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.orders}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Чекҳои интизор</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.pending_topups || 0}</p></div></section>
+          <section className="mt-3 grid grid-cols-2 gap-3"><div className="glass-card p-4"><p className="text-xs text-muted">Муштариён</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.users}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Бастаҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.products}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Фармоишҳо</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.orders}</p></div><div className="glass-card p-4"><p className="text-xs text-muted">Чекҳои интизор</p><p className="mt-2 font-display text-3xl font-bold text-gold">{data.stats.pending_topups || 0}</p></div></section>
           {tab === "receipts" ? <section className="glass-card mt-3 p-4">
             <div><h3 className="font-semibold text-lg">Чекҳо ва дархостҳои баланс</h3><p className="mt-1 text-xs text-muted">Тасдиқ танҳо пас аз санҷидани воридшавии маблағ дар ҳисоби бонкӣ иҷозат аст.</p></div>
             <div className="mt-4 space-y-3">{data.topups.map((topup) => <article key={topup.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong>#{topup.id} · {topup.amount_somoni} TJS</strong><span className="text-xs text-muted">{topup.bank.toUpperCase()} · User {topup.user_id}</span></div><p className="mt-1 text-xs text-muted">{topup.proof_submitted ? "Чек фиристода шудааст" : "Чек ҳоло пешниҳод нашудааст"}</p><div className="mt-3 flex gap-2"><button disabled={busy || !topup.proof_submitted} onClick={() => void topupAction(topup.id, "approve")} className="min-h-10 flex-1 rounded-full bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-40">Тасдиқ ва пур кардан</button><button disabled={busy} onClick={() => void topupAction(topup.id, "reject")} className="glass-chip min-h-10 rounded-full px-4 text-sm disabled:opacity-40">Рад</button></div></article>)}{data.topups.length === 0 ? <EmptyState text="Дархости чек ё пуркунии баланс нест." /> : null}</div>

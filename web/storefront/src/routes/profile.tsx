@@ -40,6 +40,7 @@ function ProfilePage() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [phone, setPhone] = useState("");
   const [registered, setRegistered] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [telegramUsername, setTelegramUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -74,7 +75,7 @@ function ProfilePage() {
       setTelegramUsername(profile.username ?? "");
       setAvatarUrl(profile.avatar_url ? `${profile.avatar_url}?v=${Date.now()}` : "");
       if (profile.name) setName(profile.name);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => setAuthChecking(false));
   }, []);
 
   async function save() {
@@ -196,89 +197,42 @@ function ProfilePage() {
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-5">
         <h1 className="font-display text-3xl font-semibold">{t(lang, "profileTitle")}</h1>
-        <div className="glass-card mt-4 p-4">
+        <section className="glass-card mt-4 overflow-hidden p-4">
           <div className="flex items-center gap-3">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Telegram profile" className="size-12 shrink-0 rounded-full object-cover" />
-            ) : (
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-lg font-semibold text-ink">
-                {initial}
-              </span>
-            )}
+            {avatarUrl ? <img src={avatarUrl} alt="Telegram profile" className="size-14 shrink-0 rounded-full object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gold font-display text-xl font-semibold text-ink">{initial}</span>}
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{name.trim() || "TAJ DONATOR"}</p>
+              <p className="truncate text-lg font-semibold">{name.trim() || "TAJ DONATOR"}</p>
               <p className="text-xs text-muted">№{guest || "—"}</p>
+              {registered && phone ? <p className="mt-1 text-sm text-muted">📱 {phone}</p> : null}
             </div>
+            {authChecking ? <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-muted">Санҷиш…</span> : registered ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">Тасдиқ шуд</span> : null}
           </div>
-          <label className="mt-4 block text-xs text-muted" htmlFor="display-name">
-            {t(lang, "displayName")}
-          </label>
+          <label className="mt-4 block text-xs text-muted" htmlFor="display-name">{t(lang, "displayName")}</label>
           <div className="mt-1 flex gap-2">
-            <input
-              id="display-name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setSaved(false);
-              }}
-              className="min-h-11 flex-1 rounded-2xl border border-line bg-bg px-3 text-sm"
-            />
-            <button type="button" onClick={() => void save()} className="min-h-11 rounded-full bg-gold px-4 text-sm font-semibold text-ink">
-              {saved ? t(lang, "copied") : t(lang, "saveName")}
-            </button>
+            <input id="display-name" value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} className="min-h-11 min-w-0 flex-1 rounded-2xl border border-line bg-bg px-3 text-sm" />
+            <button type="button" onClick={() => void save()} className="min-h-11 rounded-full bg-gold px-4 text-sm font-semibold text-ink">{saved ? t(lang, "copied") : t(lang, "saveName")}</button>
           </div>
-        </div>
-
-        <section className="glass-card mt-3 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold">Регистрация тавассути Telegram</h2>
-              <p className="mt-1 text-xs text-muted">Рақам танҳо тавассути тугмаи мубодилаи contact дар Telegram тасдиқ мешавад. Рақами дигарон ба корбарон нишон дода намешавад.</p>
-            </div>
-            {registered ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">Тасдиқ шуд</span> : null}
+          <div className="mt-4 border-t border-line pt-4">
+            {authChecking ? <p className="text-sm text-muted">Ҳолати ҳисоби шумо санҷида мешавад…</p> : registered ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-semibold">Ҳисоби Telegram тасдиқ шудааст</p><p className="mt-1 text-xs text-muted">{telegramUsername ? `@${telegramUsername}` : "Рақами телефон тасдиқ шудааст"}</p></div>
+                <button type="button" disabled={logoutBusy} onClick={() => void logoutCustomer()} className="flex min-h-10 items-center justify-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 disabled:opacity-50"><LogOut className="size-4" />{logoutBusy ? "Баромада истодааст…" : "Баромадан"}</button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Тасдиқи рақам тавассути Telegram</p><p className="mt-1 text-xs text-muted">Як бор рақами худро тасдиқ кун; баъд сессия нигоҳ дошта мешавад.</p></div><span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs text-amber-300">Тасдиқ нашудааст</span></div>
+                {!challenge ? <button type="button" disabled={registrationBusy} onClick={() => void startRegistration()} className="mt-3 min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">{registrationBusy ? "Лаҳза…" : "Тасдиқи рақам"}</button> : (
+                  <div className="mt-3 space-y-3">
+                    <a href={verificationUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white">Кушодани боти Telegram</a>
+                    <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Рамзи 6-рақама" className="min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-center text-lg tracking-[0.35em]" />
+                    <button type="button" disabled={registrationBusy} onClick={() => void verifyRegistration()} className="min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">{registrationBusy ? "Санҷиш…" : "Тасдиқ кардан"}</button>
+                    <button type="button" disabled={registrationBusy} onClick={cancelRegistration} className="min-h-10 w-full rounded-full border border-line px-4 text-sm text-muted">Бекор кардан</button>
+                  </div>
+                )}
+              </>
+            )}
+            {registrationMessage ? <p role="status" className="mt-3 text-xs text-muted">{registrationMessage}</p> : null}
           </div>
-          {registered ? (
-            <div className="mt-3 space-y-3 text-sm">
-              <p>📱 Телефон: <strong>{phone}</strong></p>
-              {telegramUsername ? <p className="text-muted">Telegram: @{telegramUsername}</p> : null}
-              <button type="button" disabled={logoutBusy} onClick={() => void logoutCustomer()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-4 font-semibold text-red-300 disabled:opacity-50">
-                <LogOut className="size-4" />{logoutBusy ? "Баромада истодааст…" : "Баромадан аз ҳисоб"}
-              </button>
-            </div>
-          ) : (
-            <>
-              {!challenge ? (
-                <button type="button" disabled={registrationBusy} onClick={() => void startRegistration()} className="mt-3 min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
-                  {registrationBusy ? "Лаҳза…" : "Гирифтани рамзи 6-рақама"}
-                </button>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  <a href={verificationUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white">
-                    Кушодани боти Telegram
-                  </a>
-                  <label htmlFor="registration-code" className="block text-xs text-muted">Рамзи 6-рақама</label>
-                  <input
-                    id="registration-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    className="min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-center text-lg tracking-[0.35em]"
-                  />
-                  <button type="button" disabled={registrationBusy} onClick={() => void verifyRegistration()} className="min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
-                    {registrationBusy ? "Санҷиш…" : "Тасдиқи регистрация"}
-                  </button>
-                  <button type="button" disabled={registrationBusy} onClick={cancelRegistration} className="min-h-10 w-full rounded-full border border-line px-4 text-sm text-muted disabled:opacity-50">
-                    Бекор кардани бақайдгирӣ
-                  </button>
-                </div>
-              )}
-              {registrationMessage ? <p role="status" className="mt-3 text-xs text-muted">{registrationMessage}</p> : null}
-            </>
-          )}
         </section>
 
         <div className="mt-3 grid grid-cols-3 gap-2">
