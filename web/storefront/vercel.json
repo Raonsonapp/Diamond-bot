@@ -1,3 +1,13 @@
 {
-  "installCommand": "npm install --omit=dev --no-audit --no-fund"
+  "installCommand": "npm install --omit=dev --no-audit --no-fund",
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://mahmadmurodov-ff-margedar-bot.hf.space/api/v1/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://mahmadmurodov-ff-margedar-bot.hf.space/health"
+    }
+  ]
 }
