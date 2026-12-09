@@ -66,26 +66,27 @@ export async function apiSavePhone(_phone: string): Promise<void> {
   throw new Error("Рақами телефон танҳо ҳангоми бақайдгирии тасдиқшуда сабт мешавад.");
 }
 export async function apiGetLedger(): Promise<LedgerRow[]> {
-  const data = await api<{ transactions: Array<{ id: number; amount_somoni: number; kind: string; note: string | null; created_at: string | null }> }>("/wallet/transactions");
+  try { const data = await api<{ transactions: Array<{ id: number; amount_somoni: number; kind: string; note: string | null; created_at: string | null }> }>("/wallet/transactions");
   return data.transactions.map((row) => ({
     id: String(row.id),
     amount: Number(row.amount_somoni),
     label: row.note || row.kind,
-    createdAt: row.created_at || "",
-  }));
+    at: row.created_at || "",
+  })); } catch { return []; }
 }
 export async function apiGetOrders(): Promise<Order[]> {
-  const data = await api<{ orders: Array<{ order_id: number; product: string; recipient: string; amount_somoni: number; status: string; created_at: string | null }> }>("/orders");
+  try { const data = await api<{ orders: Array<{ order_id: number; product: string; recipient: string; amount_somoni: number; status: string; created_at: string | null }> }>("/orders");
   return data.orders.map((row) => ({
     id: String(row.order_id),
     gameName: row.product,
     gameSlug: "freefire",
     packLabel: row.product,
+    playerId: row.recipient,
     nickname: row.recipient,
     price: Number(row.amount_somoni),
+    method: "alif",
     createdAt: row.created_at || "",
-    status: row.status,
-  } as Order));
+  } as Order)); } catch { return []; }
 }
 export async function apiGetTopups(): Promise<Topup[]> {
   const data = await api<{ topups: Topup[] }>("/wallet/topups");
