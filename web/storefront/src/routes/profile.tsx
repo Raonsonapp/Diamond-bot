@@ -82,7 +82,7 @@ function ProfilePage() {
   }
 
   async function startRegistration() {
-    const digits = phone.replace(/\\D/g, "");
+    const digits = phone.replace(/\D/g, "");
     if (digits.length < 7 || digits.length > 15) {
       setRegistrationMessage("Рақами телефонро дуруст ворид кун.");
       return;
@@ -112,7 +112,7 @@ function ProfilePage() {
   }
 
   async function verifyRegistration() {
-    if (!challenge || !/^\\d{6}$/.test(otp)) {
+    if (!challenge || !/^\d{6}$/.test(otp)) {
       setRegistrationMessage("Рамзи 6-рақамаро дуруст ворид кун.");
       return;
     }
@@ -236,7 +236,7 @@ function ProfilePage() {
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={otp}
-                    onChange={(event) => setOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="000000"
                     className="min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-center text-lg tracking-[0.35em]"
                   />
