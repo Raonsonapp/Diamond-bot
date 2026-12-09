@@ -8,7 +8,7 @@ import time
 from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import CommandStart
 from aiogram.filters.command import CommandObject
-from aiogram.types import Message
+from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup, ReplyKeyboardRemove
 from aiogram.exceptions import (
     TelegramConflictError,
     TelegramNetworkError,
@@ -27,7 +27,7 @@ router = Router()
 async def start_registration(message: Message, command: CommandObject) -> None:
     args = (command.args or "").strip()
     if not args.startswith("reg_"):
-        await message.answer("Салом! Барои бақайдгирӣ аз сомонаи TAJ DONATOR оғоз кун ва тугмаи «Гирифтани рамз»-ро пахш намо.")
+        await message.answer("Салом! Барои бақайдгирӣ аз сомонаи TAJ DONATOR оғоз кун ва пайванди бақайдгириро кушо.")
         return
     nonce = args[4:]
     if not nonce or len(nonce) > 128:
@@ -38,36 +38,80 @@ async def start_registration(message: Message, command: CommandObject) -> None:
     async with get_session() as session:
         challenge = await session.get(RegistrationChallenge, challenge_hash)
         if challenge is None or challenge.expires_at < now or challenge.consumed_at is not None:
-            await message.answer("Ин дархост гузаштааст. Ба сомонаи TAJ DONATOR баргашта, рамзи нав гир.")
+            await message.answer("Ин дархост гузаштааст. Ба сомонаи TAJ DONATOR баргашта, аз нав оғоз кун.")
             return
-        if challenge.telegram_user_id and challenge.telegram_user_id != message.from_user.id:
-            await message.answer("Ин дархост ба ҳисоби дигари Telegram пайваст шудааст. Аз сомона дархости нав соз.")
-            return
-        if challenge.sent_at and now - challenge.sent_at < 60 and challenge.otp_hash:
-            await message.answer("Рамз аллакай фиристода шудааст. Паёми болоиро санҷ ва онро дар сомона ворид кун.")
-            return
-        code = f"{secrets.randbelow(1_000_000):06d}"
         challenge.telegram_user_id = message.from_user.id
         challenge.username = (message.from_user.username or "")[:64] or None
         challenge.full_name = (message.from_user.full_name or "")[:128] or None
-        try:
-            photos = await message.bot.get_user_profile_photos(message.from_user.id, limit=1)
-            challenge.photo_file_id = photos.photos[0][-1].file_id if photos.total_count and photos.photos else None
-        except Exception:
-            log.exception("Could not read Telegram profile photo for user %s", message.from_user.id)
-        challenge.otp_hash = hashlib.sha256((challenge_hash + ":" + code).encode()).hexdigest()
-        challenge.sent_at = now
+        challenge.otp_hash = None
+        challenge.sent_at = None
         challenge.attempts = 0
-        phone = challenge.phone or ""
         await session.commit()
-    masked_phone = (phone[:4] + "••••" + phone[-2:]) if len(phone) >= 8 else "рақами воридшуда"
+    keyboard = ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📱 Рақами телефони ман", request_contact=True)]],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+        input_field_placeholder="Танҳо рақами шахсии худро мубодила кун",
+    )
     await message.answer(
-        "🔐 <b>Рамзи тасдиқи TAJ DONATOR</b>\n\n"
-        f"📱 Рақам: <code>{masked_phone}</code>\n"
-        f"<code>{code}</code>\n\n"
-        "Ин рамз 10 дақиқа эътибор дорад. Онро танҳо дар сомонаи расмии TAJ DONATOR ворид кун. Ба ҳеҷ кас нафирист."
+        "Барои ҳифзи махфият рақами телефонро дар сомона нанавис. "
+        "Танҳо тугмаи поёнро пахш карда, рақами шахсии худро мубодила кун. "
+        "Рақами дигарон қабул намешавад.",
+        reply_markup=keyboard,
     )
 
+
+@router.message(lambda message: message.contact is not None)
+async def receive_registration_contact(message: Message) -> None:
+    contact = message.contact
+    if not contact or not message.from_user:
+        return
+    if contact.user_id != message.from_user.id:
+        await message.answer("❌ Танҳо рақами телефони ба ҳамин Telegram тааллуқдоштаро фирист.", reply_markup=ReplyKeyboardRemove())
+        return
+    raw = "".join(ch for ch in (contact.phone_number or "") if ch.isdigit())
+    if raw.startswith("00"):
+        raw = raw[2:]
+    if raw.startswith("992"):
+        phone = "+" + raw
+    elif len(raw) == 9:
+        phone = "+992" + raw
+    else:
+        await message.answer("Рақами Тоҷикистонро дуруст мубодила кун. Масалан, 9 рақам пас аз +992.", reply_markup=ReplyKeyboardRemove())
+        return
+    now = int(time.time())
+    async with get_session() as session:
+        result = await session.execute(
+            select(RegistrationChallenge)
+            .where(
+                RegistrationChallenge.telegram_user_id == message.from_user.id,
+                RegistrationChallenge.consumed_at.is_(None),
+                RegistrationChallenge.expires_at >= now,
+            )
+            .order_by(RegistrationChallenge.expires_at.desc())
+            .limit(1)
+        )
+        challenge = result.scalar_one_or_none()
+        if challenge is None:
+            await message.answer("Дархости бақайдгирӣ ёфт нашуд. Аз сомона пайванди нав гир.", reply_markup=ReplyKeyboardRemove())
+            return
+        if challenge.sent_at and now - challenge.sent_at < 60 and challenge.otp_hash:
+            await message.answer("Рамзи тасдиқ аллакай фиристода шудааст. Паёми болоиро санҷ.", reply_markup=ReplyKeyboardRemove())
+            return
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        challenge.phone = phone
+        challenge.otp_hash = hashlib.sha256((challenge.challenge_hash + ":" + code).encode()).hexdigest()
+        challenge.sent_at = now
+        challenge.attempts = 0
+        await session.commit()
+    masked_phone = "+992••••" + phone[-2:]
+    await message.answer(
+        "🔐 <b>Рамзи тасдиқи TAJ DONATOR</b>\n\n"
+        f"📱 Рақами тасдиқшуда: <code>{masked_phone}</code>\n"
+        f"Рамзи 6-рақама: <code>{code}</code>\n\n"
+        "Рамз 10 дақиқа эътибор дорад. Онро танҳо дар сомонаи расмӣ ворид кун.",
+        reply_markup=ReplyKeyboardRemove(),
+    )
 
 async def run_verification_bot(bot: Bot) -> None:
     """Run OTP bot with an explicit getUpdates loop and transient recovery.
