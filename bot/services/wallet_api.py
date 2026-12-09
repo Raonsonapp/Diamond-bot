@@ -312,7 +312,7 @@ async def api_registration_verify(request: web.Request) -> web.Response:
             user.telegram_photo_file_id = photo_file_id or user.telegram_photo_file_id
         challenge.consumed_at = now
         await session.commit()
-    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone}})
+    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone, "is_admin": bool(phone and "".join(ch for ch in phone if ch.isdigit()) == "".join(ch for ch in os.getenv("TAJ_ADMIN_PHONE", "") if ch.isdigit()))}})
     response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="None", max_age=1209600, path="/")
     return response
 
@@ -376,6 +376,7 @@ async def api_me(request: web.Request) -> web.Response:
             "username": user.username,
             "name": user.full_name,
             "phone": user.phone,
+            "is_admin": bool(user.phone and "".join(ch for ch in user.phone if ch.isdigit()) == "".join(ch for ch in os.getenv("TAJ_ADMIN_PHONE", "") if ch.isdigit())),
             "avatar_url": "/api/v1/me/avatar" if user.telegram_photo_file_id else None,
             "wallet_balance_somoni": round(float(user.wallet_balance_somoni or 0), 2),
             "currency": "TJS",
@@ -637,7 +638,7 @@ async def api_wallet_topup_create(request: web.Request) -> web.Response:
         bank = str(body.get("bank", "dc")).lower()
     except Exception:
         return web.json_response({"error": "invalid_request"}, status=400)
-    if amount not in (50, 100, 200, 500) or bank not in ("dc", "alif"):
+    if amount < 10 or amount > 10000 or bank not in ("dc", "alif"):
         return web.json_response({"error": "invalid_amount_or_bank"}, status=400)
     if bank == "dc" and not config.receiving_card_number:
         return web.json_response({"error": "dc_payment_not_configured"}, status=503)
@@ -664,6 +665,28 @@ async def api_wallet_topup_create(request: web.Request) -> web.Response:
         "receiving_card_number": config.receiving_card_number,
         "instructions": "Пардохтро анҷом деҳ ва расидро дар ҳамин саҳифа фирист. Баланс танҳо баъди санҷиши админ пур мешавад.",
     }, status=201)
+
+
+async def api_wallet_topup_cancel(request: web.Request) -> web.Response:
+    """Allow a customer to cancel only an unsubmitted, pending top-up request."""
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    raw_id = request.match_info.get("request_id", "")
+    if not raw_id.isdigit():
+        return web.json_response({"error": "invalid_request_id"}, status=400)
+    async with get_session() as session:
+        locked = await session.execute(
+            select(WalletTopupRequest).where(WalletTopupRequest.id == int(raw_id)).with_for_update()
+        )
+        row = locked.scalar_one_or_none()
+        if row is None or row.user_id != user_id:
+            return web.json_response({"error": "topup_not_found"}, status=404)
+        if row.status != "pending" or row.payment_reference == "web_proof_submitted":
+            return web.json_response({"error": "topup_cannot_be_cancelled"}, status=409)
+        row.status = "cancelled"
+        await session.commit()
+    return web.json_response({"ok": True, "request_id": int(raw_id), "status": "cancelled"})
 
 
 async def api_wallet_topup_proof(request: web.Request) -> web.Response:
@@ -871,6 +894,7 @@ def register_wallet_api(app: web.Application, bot, verification_bot=None) -> Non
     app.router.add_get("/api/v1/me/avatar", api_me_avatar)
     app.router.add_get("/api/v1/wallet/topups", api_wallet_topups)
     app.router.add_post("/api/v1/wallet/topups", api_wallet_topup_create)
+    app.router.add_post("/api/v1/wallet/topups/{request_id}/cancel", api_wallet_topup_cancel)
     app.router.add_post("/api/v1/wallet/topups/{request_id}/proof", api_wallet_topup_proof)
     app.router.add_post("/api/v1/player/validate", api_validate_player)
     app.router.add_get("/api/v1/products", api_products)
