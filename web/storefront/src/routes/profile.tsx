@@ -39,7 +39,8 @@ function ProfilePage() {
   const [openCoupon, setOpenCoupon] = useState(false);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [phone, setPhone] = useState("");
-  const [registered, setRegistered] = useState(false);\n  const [authChecking, setAuthChecking] = useState(true);
+  const [registered, setRegistered] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [telegramUsername, setTelegramUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
