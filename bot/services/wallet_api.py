@@ -148,11 +148,81 @@ async def api_admin_overview(request: web.Request) -> web.Response:
         users_count = (await session.execute(select(User))).scalars().all()
         products = (await session.execute(select(Product).order_by(Product.id))).scalars().all()
         orders = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(100))).scalars().all()
+        topups = (await session.execute(
+            select(WalletTopupRequest).where(WalletTopupRequest.status == "pending")
+            .order_by(WalletTopupRequest.created_at.asc()).limit(100)
+        )).scalars().all()
         return web.json_response({
-            "stats": {"users": len(users_count), "products": len(products), "orders": len(orders)},
+            "stats": {"users": len(users_count), "products": len(products), "orders": len(orders), "pending_topups": len(topups)},
             "products": [{"id": p.id, "name": p.display_name, "category": p.category.value, "quantity": p.total_diamonds, "price_somoni": p.price_somoni, "active": p.is_active} for p in products],
-            "orders": [{"id": o.id, "user_id": o.user_id, "product_id": o.product_id, "recipient": o.ff_player_id, "amount_somoni": o.amount_somoni, "status": o.status.value, "created_at": o.created_at.isoformat() if o.created_at else None} for o in orders]
+            "orders": [{"id": o.id, "user_id": o.user_id, "product_id": o.product_id, "recipient": o.ff_player_id, "amount_somoni": o.amount_somoni, "status": o.status.value, "created_at": o.created_at.isoformat() if o.created_at else None} for o in orders],
+            "topups": [{"id": row.id, "user_id": row.user_id, "amount_somoni": round(float(row.amount_somoni), 2), "bank": row.bank or "dc", "proof_submitted": row.payment_reference == "web_proof_submitted", "created_at": row.created_at.isoformat() if row.created_at else None} for row in topups],
         })
+
+
+async def api_admin_topup_action(request: web.Request) -> web.Response:
+    """Admin reviews a real bank transfer; credit the wallet once only."""
+    if not _is_admin(request):
+        return web.json_response({"error": "admin_required"}, status=401)
+    try:
+        request_id = int(request.match_info["request_id"])
+        body = await request.json()
+        action = str(body.get("action", "")).strip().lower()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if action not in ("approve", "reject"):
+        return web.json_response({"error": "invalid_action"}, status=400)
+
+    from datetime import datetime, timezone
+    user_id = None
+    amount = 0.0
+    async with get_session() as session:
+        locked = await session.execute(
+            select(WalletTopupRequest).where(WalletTopupRequest.id == request_id).with_for_update()
+        )
+        topup = locked.scalar_one_or_none()
+        if topup is None:
+            return web.json_response({"error": "topup_not_found"}, status=404)
+        if topup.status != "pending":
+            return web.json_response({"error": "topup_already_processed", "status": topup.status}, status=409)
+        if action == "approve":
+            if topup.payment_reference != "web_proof_submitted":
+                return web.json_response({"error": "receipt_not_submitted"}, status=409)
+            user = await session.get(User, topup.user_id)
+            if user is None:
+                return web.json_response({"error": "account_not_found"}, status=404)
+            ledger_ref = f"manual_topup:{topup.id}"
+            existing = await session.execute(
+                select(WalletTransaction).where(WalletTransaction.reference == ledger_ref)
+            )
+            if existing.scalar_one_or_none() is not None:
+                return web.json_response({"error": "topup_already_credited"}, status=409)
+            amount = round(float(topup.amount_somoni), 2)
+            user.wallet_balance_somoni = round(float(user.wallet_balance_somoni or 0) + amount, 2)
+            session.add(WalletTransaction(
+                user_id=topup.user_id, amount_somoni=amount, kind="manual_topup",
+                reference=ledger_ref, note=f"payment_ref:admin_verified_topup:{topup.id}",
+            ))
+            topup.status = "approved"
+            topup.payment_reference = f"admin_verified_topup:{topup.id}"
+            topup.approved_at = datetime.now(timezone.utc)
+        else:
+            topup.status = "rejected"
+        user_id = topup.user_id
+        await session.commit()
+
+    try:
+        if action == "approve":
+            await request.app["telegram_bot"].send_message(
+                user_id, f"✅ Пардохти шумо тасдиқ шуд! Ба баланс +{amount:.2f} сомонӣ илова шуд."
+            )
+        else:
+            await request.app["telegram_bot"].send_message(
+                user_id, f"❌ Дархости пуркунии баланс #{request_id} рад шуд. Барои маълумот ба дастгирӣ муроҷиат кунед."
+            )
+    except Exception:
+        log.exception("Could not notify user %s about top-up #%s", user_id, request_id)
+    return web.json_response({"ok": True, "request_id": request_id, "status": "approved" if action == "approve" else "rejected"})
 
 
 async def api_admin_product_update(request: web.Request) -> web.Response:
@@ -789,6 +859,7 @@ def register_wallet_api(app: web.Application, bot, verification_bot=None) -> Non
     app.router.add_post("/api/v1/admin/login", api_admin_login)
     app.router.add_post("/api/v1/admin/logout", api_admin_logout)
     app.router.add_get("/api/v1/admin/overview", api_admin_overview)
+    app.router.add_post("/api/v1/admin/topups/{request_id}", api_admin_topup_action)
     app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)
     app.router.add_post("/api/v1/auth/registration/start", api_registration_start)
     app.router.add_post("/api/v1/auth/registration/verify", api_registration_verify)
