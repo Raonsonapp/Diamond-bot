@@ -7,9 +7,10 @@ export const Route = createFileRoute("/admin")({ component: AdminPage });
 
 type Product = { id: number; name: string; category: string; quantity: number; price_somoni: number; active: boolean };
 type AdminData = {
-  stats: { users: number; products: number; orders: number };
+  stats: { users: number; products: number; orders: number; pending_topups?: number };
   products: Product[];
   orders: Array<{ id: number; user_id: number; product_id: number; recipient: string; amount_somoni: number; status: string; created_at: string | null }>;
+  topups: Array<{ id: number; user_id: number; amount_somoni: number; bank: string; proof_submitted: boolean; created_at: string | null }>;
 };
 
 async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -57,6 +58,15 @@ function AdminPage() {
     } finally { setBusy(false); }
   }
 
+  async function topupAction(id: number, action: "approve" | "reject") {
+    if (action === "approve" && !window.confirm("Оё ворид шудани маблағро дар ҳисоби бонкӣ санҷидед? Танҳо баъд тасдиқ кунед.")) return;
+    if (action === "reject" && !window.confirm("Ин дархости пардохт рад карда шавад?")) return;
+    setBusy(true); setMessage("");
+    try { await adminApi(`/topups/${id}`, { method: "POST", body: JSON.stringify({ action }) }); setMessage(`Дархости #${id} коркард шуд.`); await load(); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Амалиёт иҷро нашуд"); }
+    finally { setBusy(false); }
+  }
+
   async function logout() {
     try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { setData(null); setPin(""); }
   }
@@ -76,9 +86,10 @@ function AdminPage() {
         </form> : <>
           <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {([["Муштариён", data.stats.users], ["Маҳсулот", data.stats.products], ["Фармоишҳо", data.stats.orders]] as const).map(([label, value]) => <div key={label} className="glass-card p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl font-bold text-gold">{value}</p></div>)}
+            {([["Муштариён", data.stats.users], ["Маҳсулот", data.stats.products], ["Фармоишҳо", data.stats.orders], ["Пуркуниҳои интизор", data.stats.pending_topups || 0]] as const).map(([label, value]) => <div key={label} className="glass-card p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl font-bold text-gold">{value}</p></div>)}
           </div>
           <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Маҳсулот ва нархҳо</h3><div className="mt-3 space-y-3">{data.products.map((product) => <ProductEditor key={product.id} product={product} disabled={busy} onSave={saveProduct} />)}</div></section>
+          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Дархостҳои пуркунии баланс</h3><p className="mt-1 text-xs text-muted">Тасдиқ танҳо пас аз санҷидани воридшавии маблағ дар ҳисоби бонкӣ иҷозат аст.</p><div className="mt-3 space-y-2">{data.topups.map((topup) => <article key={topup.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong>#{topup.id} · {topup.amount_somoni} TJS</strong><span className="text-xs text-muted">{topup.bank.toUpperCase()} · User {topup.user_id}</span></div><p className="mt-1 text-xs text-muted">{topup.proof_submitted ? "Чек фиристода шудааст" : "Чек ҳоло пешниҳод нашудааст"}</p><div className="mt-3 flex gap-2"><button disabled={busy || !topup.proof_submitted} onClick={() => void topupAction(topup.id, "approve")} className="min-h-10 flex-1 rounded-full bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-40">Тасдиқ ва пур кардан</button><button disabled={busy} onClick={() => void topupAction(topup.id, "reject")} className="glass-chip min-h-10 rounded-full px-4 text-sm disabled:opacity-40">Рад</button></div></article>)}{data.topups.length === 0 ? <p className="text-sm text-muted">Дархости интизор нест.</p> : null}</div></section>
           <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Фармоишҳои охирин</h3><div className="mt-3 space-y-2">{data.orders.map((order) => <article key={order.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm"><div className="flex justify-between gap-3"><strong>#{order.id} · {order.amount_somoni} TJS</strong><span className="text-gold">{order.status}</span></div><p className="mt-1 text-xs text-muted">User {order.user_id} · Product {order.product_id} · ID {order.recipient}</p></article>)}</div></section>
         </>}
         {message ? <p className="glass-card mt-3 p-3 text-sm">{message}</p> : null}
