@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Gift, Globe, Headphones, Instagram, Lock, Moon, Receipt, Send, Settings, Shield } from "lucide-react";
+import { ChevronRight, Gift, Globe, Headphones, Instagram, Lock, LogOut, Moon, Receipt, Send, Settings, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/site-shell";
 import { API_BASE, apiGetLedger, apiGetName, apiGetOrders, apiSaveName } from "@/lib/api";
@@ -48,6 +48,7 @@ function ProfilePage() {
   const [otp, setOtp] = useState("");
   const [registrationBusy, setRegistrationBusy] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState("");
+  const [logoutBusy, setLogoutBusy] = useState(false);
 
   useEffect(() => {
     void apiGetName().then(setName);
@@ -147,6 +148,47 @@ function ProfilePage() {
     }
   }
 
+  async function logoutCustomer() {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    setRegistrationMessage("");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Баромадан иҷро нашуд. Аз нав кӯшиш кун.");
+      setRegistered(false);
+      setIsAdmin(false);
+      setPhone("");
+      setTelegramUsername("");
+      setAvatarUrl("");
+      setName("");
+      setOrders(0);
+      setSpent(0);
+      setChallenge("");
+      setVerificationUrl("");
+      setOtp("");
+      sessionStorage.removeItem("td-registration-challenge");
+      sessionStorage.removeItem("td-registration-url");
+      setRegistrationMessage("Аз ҳисоб баромадӣ. Ҳисоби пешина нигоҳ дошта шуд; акнун метавонӣ бо рақами дигар ворид шавӣ.");
+    } catch (error) {
+      setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
+    } finally {
+      setLogoutBusy(false);
+    }
+  }
+
+  function cancelRegistration() {
+    setChallenge("");
+    setVerificationUrl("");
+    setOtp("");
+    sessionStorage.removeItem("td-registration-challenge");
+    sessionStorage.removeItem("td-registration-url");
+    setRegistrationMessage("Дархости бақайдгирӣ дар ин браузер бекор карда шуд. Ҳисоб ё маълумот нест карда нашуд.");
+  }
+
   const initial = (name.trim() || "T").slice(0, 1).toUpperCase();
   const langLabel = LANGS.find((item) => item.id === lang)?.label ?? lang;
 
@@ -196,9 +238,12 @@ function ProfilePage() {
             {registered ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">Тасдиқ шуд</span> : null}
           </div>
           {registered ? (
-            <div className="mt-3 space-y-2 text-sm">
+            <div className="mt-3 space-y-3 text-sm">
               <p>📱 Телефон: <strong>{phone}</strong></p>
               {telegramUsername ? <p className="text-muted">Telegram: @{telegramUsername}</p> : null}
+              <button type="button" disabled={logoutBusy} onClick={() => void logoutCustomer()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-4 font-semibold text-red-300 disabled:opacity-50">
+                <LogOut className="size-4" />{logoutBusy ? "Баромада истодааст…" : "Баромадан аз ҳисоб"}
+              </button>
             </div>
           ) : (
             <>
@@ -225,6 +270,9 @@ function ProfilePage() {
                   />
                   <button type="button" disabled={registrationBusy} onClick={() => void verifyRegistration()} className="min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
                     {registrationBusy ? "Санҷиш…" : "Тасдиқи регистрация"}
+                  </button>
+                  <button type="button" disabled={registrationBusy} onClick={cancelRegistration} className="min-h-10 w-full rounded-full border border-line px-4 text-sm text-muted disabled:opacity-50">
+                    Бекор кардани бақайдгирӣ
                   </button>
                 </div>
               )}
