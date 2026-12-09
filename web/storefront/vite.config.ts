@@ -150,6 +150,18 @@ export default defineConfig(({ command, isPreview }) => ({
     host: "0.0.0.0",
     port: 8080,
     strictPort: true,
+    proxy: {
+      "/api/v1": {
+        target: "https://mahmadmurodov-ff-margedar-bot.hf.space",
+        changeOrigin: true,
+        secure: true,
+      },
+      "/health": {
+        target: "https://mahmadmurodov-ff-margedar-bot.hf.space",
+        changeOrigin: true,
+        secure: true,
+      },
+    },
   },
   preview: {
     host: "127.0.0.1",
