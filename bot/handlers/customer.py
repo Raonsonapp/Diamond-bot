@@ -3024,70 +3024,205 @@ async def payment_change_bank_back(callback: CallbackQuery, state: FSMContext) -
 
 
 
+def _ff_settings_keyboard(field: str, options: list[tuple[str, str]]) -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text=label, callback_data=f"ffset:{field}:{value}")]
+            for label, value in options]
+    rows.append([InlineKeyboardButton(text="❌ Бекор кардан", callback_data="ffset:cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def _ff_ask_ram(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_ram)
+    await message.answer(
+        "📱 <b>Қадами 2 аз 7 — RAM</b>\nRAM-и телефони шумо чанд GB аст?",
+        reply_markup=_ff_settings_keyboard("ram", [("4 GB", "4"), ("6 GB", "6"), ("8 GB", "8"), ("12 GB", "12"), ("16 GB", "16"), ("✍️ Дигар", "custom")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_ask_storage(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_storage)
+    await message.answer(
+        "💾 <b>Қадами 3 аз 7 — Хотира</b>\nҲаҷми хотираи дохилии телефонро интихоб кунед:",
+        reply_markup=_ff_settings_keyboard("storage", [("64 GB", "64"), ("128 GB", "128"), ("256 GB", "256"), ("512 GB", "512"), ("1 TB", "1024"), ("✍️ Дигар", "custom")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_ask_hz(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_hz)
+    await message.answer(
+        "🖥 <b>Қадами 4 аз 7 — Басомади экран</b>\nАгар намедонед, «Намедонам»-ро интихоб кунед.",
+        reply_markup=_ff_settings_keyboard("hz", [("60 Hz", "60"), ("90 Hz", "90"), ("120 Hz", "120"), ("144 Hz", "144"), ("165 Hz", "165"), ("Намедонам", "0")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_ask_graphics(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_graphics)
+    await message.answer(
+        "🎨 <b>Қадами 5 аз 7 — Сифати графика</b>\nБарои кори ҳамвортар одатан «Ҳамвор» сабуктар аст.",
+        reply_markup=_ff_settings_keyboard("graphics", [("Ҳамвор", "smooth"), ("Стандарт", "standard"), ("Баланд", "high")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_ask_frame_rate(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_frame_rate)
+    await message.answer(
+        "⚡ <b>Қадами 6 аз 7 — Frame rate</b>\nҚимати баландро танҳо агар бозӣ ва телефон дастгирӣ кунанд, интихоб кунед.",
+        reply_markup=_ff_settings_keyboard("fps", [("Муқаррарӣ", "normal"), ("Баланд", "high"), ("Ultra", "ultra")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_ask_battery(message: Message, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.choosing_battery)
+    await message.answer(
+        "🔋 <b>Қадами 7 аз 7 — Реҷаи батарея</b>",
+        reply_markup=_ff_settings_keyboard("battery", [("Сарфаи батарея", "saving"), ("Мувозинат", "balanced"), ("Иҷроиши баланд", "performance")]),
+        parse_mode="HTML",
+    )
+
+
+async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
+    data = await state.get_data()
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            await message.answer("Аввал /start фиристед ва аккаунтатонро фаъол кунед.")
+            await state.clear()
+            return
+        row = await session.get(FFDeviceSettings, user_id)
+        if row is None:
+            row = FFDeviceSettings(user_id=user_id)
+            session.add(row)
+        row.device_model = data["device_model"]
+        row.ram_gb = data["ram_gb"]
+        row.storage_gb = data["storage_gb"]
+        row.refresh_rate_hz = data["refresh_rate_hz"]
+        row.graphics = data["graphics"]
+        row.frame_rate = data["frame_rate"]
+        row.battery_mode = data["battery_mode"]
+        await session.commit()
+    graphics = {"smooth": "Ҳамвор", "standard": "Стандарт", "high": "Баланд"}[data["graphics"]]
+    fps = {"normal": "Муқаррарӣ", "high": "Баланд", "ultra": "Ultra"}[data["frame_rate"]]
+    battery = {"saving": "Сарфаи батарея", "balanced": "Мувозинат", "performance": "Иҷроиши баланд"}[data["battery_mode"]]
+    await state.clear()
+    await message.answer(
+        "✅ <b>Танзимоти Free Fire нигоҳ дошта шуд!</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"📱 Телефон: <b>{html.escape(data['device_model'])}</b>\n"
+        f"🧠 RAM: <b>{data['ram_gb']} GB</b>\n"
+        f"💾 Хотира: <b>{data['storage_gb']} GB</b>\n"
+        f"🖥 Экран: <b>{data['refresh_rate_hz'] or 'номаълум'} Hz</b>\n"
+        f"🎨 Графика: <b>{graphics}</b>\n"
+        f"⚡ Frame rate: <b>{fps}</b>\n"
+        f"🔋 Батарея: <b>{battery}</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст.\n"
+        "<i>Эзоҳ: ин интихобҳо профилро нигоҳ медоранд; онҳо танзимоти дохили бозиро аз фосила тағйир намедиҳанд. Имконоти FPS аз дастгоҳ ва версияи бозӣ вобастаанд.</i>",
+        parse_mode="HTML",
+        reply_markup=main_menu_keyboard(),
+    )
+
+
 @router.callback_query(F.data == "ffsettings:open")
 async def ff_settings_open(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
     await state.set_state(FFSettingsFlow.entering_device)
     async with get_session() as session:
         row = await session.get(FFDeviceSettings, callback.from_user.id)
-    current = ""
-    if row:
-        current = (
-            f"\\n\\n📱 Маълумоти ҳозира: <b>{html.escape(row.device_model or '—')}</b>"
-            f"\\nRAM: {row.ram_gb or '—'} GB · Хотира: {row.storage_gb or '—'} GB · Экран: {row.refresh_rate_hz or '—'} Hz"
-        )
     await callback.message.answer(
-        "🎮 <b>Танзимоти Free Fire</b>\\n\\n"
-        "Модели телефон ва хусусиятҳои онро дар як сатр фиристед бо ҳамин шакл:\\n"
-        "<code>Redmi Note 13 4G | 8 | 128 | 90</code>\\n\\n"
-        "Тартиб: <b>Модел | RAM (GB) | Хотира (GB) | Hz</b>\\n"
-        "Агар Hz-ро надонед, охирашро 0 нависед."
-        + current
-        + "\\n\\nМаълумот танҳо барои профили худатон сабт мешавад.",
+        "🎮 <b>Танзимоти Free Fire</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "Маълумотро қадам ба қадам интихоб кунед. Ба навиштани як сатри дароз эҳтиёҷ нест.\n\n"
+        "📱 <b>Қадами 1 аз 7 — Модели телефон</b>\n"
+        "Номи телефонро нависед, масалан: <code>Redmi Note 13 4G</code>"
+        + (f"\n\nМаълумоти пешина: <b>{html.escape(row.device_model)}</b>" if row and row.device_model else ""),
         parse_mode="HTML",
     )
     await callback.answer()
 
 
 @router.message(FFSettingsFlow.entering_device, F.text)
-async def ff_settings_save_from_telegram(message: Message, state: FSMContext) -> None:
-    parts = [part.strip() for part in (message.text or "").split("|")]
-    if len(parts) != 4:
-        await message.answer("❌ Формат нодуруст аст. Намуна:\\n<code>Redmi Note 13 4G | 8 | 128 | 90</code>", parse_mode="HTML")
+async def ff_settings_device_step(message: Message, state: FSMContext) -> None:
+    model = (message.text or "").strip()[:100]
+    if len(model) < 2 or "|" in model:
+        await message.answer("❌ Номи телефонро дуруст нависед. Масалан: <code>Redmi Note 13 4G</code>", parse_mode="HTML")
         return
-    model = parts[0][:100]
+    await state.update_data(device_model=model)
+    await _ff_ask_ram(message, state)
+
+
+@router.callback_query(F.data.startswith("ffset:"))
+async def ff_settings_choice(callback: CallbackQuery, state: FSMContext) -> None:
+    parts = (callback.data or "").split(":", 2)
+    if len(parts) != 3:
+        await callback.answer()
+        return
+    _, field, value = parts
+    if field == "cancel":
+        await state.clear()
+        await callback.message.answer("Танзимот бекор карда шуд.", reply_markup=main_menu_keyboard())
+        await callback.answer()
+        return
+    if field == "ram" and value == "custom":
+        await state.set_state(FFSettingsFlow.entering_ram)
+        await callback.message.answer("RAM-ро бо рақам нависед. Масалан: <code>8</code>", parse_mode="HTML")
+    elif field == "storage" and value == "custom":
+        await state.set_state(FFSettingsFlow.entering_storage)
+        await callback.message.answer("Хотираро бо GB нависед. Масалан: <code>256</code>", parse_mode="HTML")
+    elif field == "ram" and value in {"4", "6", "8", "12", "16"}:
+        await state.update_data(ram_gb=int(value))
+        await _ff_ask_storage(callback.message, state)
+    elif field == "storage" and value in {"64", "128", "256", "512", "1024"}:
+        await state.update_data(storage_gb=int(value))
+        await _ff_ask_hz(callback.message, state)
+    elif field == "hz" and value in {"0", "60", "90", "120", "144", "165"}:
+        await state.update_data(refresh_rate_hz=int(value) or None)
+        await _ff_ask_graphics(callback.message, state)
+    elif field == "graphics" and value in {"smooth", "standard", "high"}:
+        await state.update_data(graphics=value)
+        await _ff_ask_frame_rate(callback.message, state)
+    elif field == "fps" and value in {"normal", "high", "ultra"}:
+        await state.update_data(frame_rate=value)
+        await _ff_ask_battery(callback.message, state)
+    elif field == "battery" and value in {"saving", "balanced", "performance"}:
+        await state.update_data(battery_mode=value)
+        await _ff_finish(callback.message, state, callback.from_user.id)
+    else:
+        await callback.answer("Интихоб нодуруст аст.", show_alert=True)
+        return
+    await callback.answer()
+
+
+@router.message(FFSettingsFlow.entering_ram, F.text)
+async def ff_settings_custom_ram(message: Message, state: FSMContext) -> None:
     try:
-        ram = int(parts[1])
-        storage = int(parts[2])
-        hz = int(parts[3]) if parts[3] else 0
+        value = int((message.text or "").strip())
     except ValueError:
-        await message.answer("❌ RAM, хотира ва Hz бояд рақам бошанд. Дубора фиристед.")
+        await message.answer("RAM бояд рақам бошад. Масалан: 8")
         return
-    if not model or not 1 <= ram <= 64 or not 8 <= storage <= 4096 or (hz != 0 and not 30 <= hz <= 240):
-        await message.answer("❌ Қиматҳо дуруст нестанд. RAM: 1–64, хотира: 8–4096, Hz: 0 ё 30–240.")
+    if not 1 <= value <= 64:
+        await message.answer("RAM бояд аз 1 то 64 GB бошад.")
         return
-    async with get_session() as session:
-        user = await session.get(User, message.from_user.id)
-        if user is None:
-            await message.answer("Аввал /start фиристед ва аккаунтатонро фаъол кунед.")
-            await state.clear()
-            return
-        row = await session.get(FFDeviceSettings, message.from_user.id)
-        if row is None:
-            row = FFDeviceSettings(user_id=message.from_user.id)
-            session.add(row)
-        row.device_model = model
-        row.ram_gb = ram
-        row.storage_gb = storage
-        row.refresh_rate_hz = hz or None
-        await session.commit()
-    await state.clear()
-    await message.answer(
-        "✅ <b>Танзимоти дастгоҳ сабт шуд!</b>\\n\\n"
-        f"📱 {html.escape(model)}\\nRAM: {ram} GB · Хотира: {storage} GB · Экран: {hz or 'номаълум'} Hz\\n\\n"
-        "Ин маълумот дар ҳамон базаи аккаунти TAJ DONATOR нигоҳ дошта шуд.",
-        parse_mode="HTML",
-        reply_markup=main_menu_keyboard(),
-    )
+    await state.update_data(ram_gb=value)
+    await _ff_ask_storage(message, state)
+
+
+@router.message(FFSettingsFlow.entering_storage, F.text)
+async def ff_settings_custom_storage(message: Message, state: FSMContext) -> None:
+    try:
+        value = int((message.text or "").strip())
+    except ValueError:
+        await message.answer("Хотираро бо рақам нависед. Масалан: 256")
+        return
+    if not 8 <= value <= 4096:
+        await message.answer("Хотира бояд аз 8 то 4096 GB бошад.")
+        return
+    await state.update_data(storage_gb=value)
+    await _ff_ask_hz(message, state)
 
 
 @router.message(F.text)
