@@ -131,7 +131,7 @@ async def api_admin_login(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_credentials"}, status=401)
     _ADMIN_ATTEMPTS.pop(ip, None)
     response = web.json_response({"ok": True})
-    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="Strict", max_age=28800, path="/")
+    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="None", max_age=28800, path="/")
     return response
 
 
@@ -243,7 +243,7 @@ async def api_registration_verify(request: web.Request) -> web.Response:
         challenge.consumed_at = now
         await session.commit()
     response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone}})
-    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="Lax", max_age=1209600, path="/")
+    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="None", max_age=1209600, path="/")
     return response
 
 
@@ -795,6 +795,8 @@ def register_wallet_api(app: web.Application, bot, verification_bot=None) -> Non
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
+    app.router.add_put("/api/v1/profile", api_profile_update)
+    app.router.add_get("/api/v1/wallet/transactions", api_wallet_transactions)
     app.router.add_get("/api/v1/me/avatar", api_me_avatar)
     app.router.add_get("/api/v1/wallet/topups", api_wallet_topups)
     app.router.add_post("/api/v1/wallet/topups", api_wallet_topup_create)
