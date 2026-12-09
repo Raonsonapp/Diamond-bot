@@ -1,3 +1,9 @@
 {
-  "installCommand": "npm install --omit=dev --no-audit --no-fund"
+  "installCommand": "npm install --omit=dev --no-audit --no-fund",
+  "rewrites": [
+    {
+      "source": "/api/backend/:path*",
+      "destination": "https://mahmadmurodov-ff-margedar-bot.hf.space/:path*"
+    }
+  ]
 }
