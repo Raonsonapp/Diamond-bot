@@ -50,12 +50,20 @@ async def start_registration(message: Message, command: CommandObject) -> None:
         challenge.telegram_user_id = message.from_user.id
         challenge.username = (message.from_user.username or "")[:64] or None
         challenge.full_name = (message.from_user.full_name or "")[:128] or None
+        try:
+            photos = await message.bot.get_user_profile_photos(message.from_user.id, limit=1)
+            challenge.photo_file_id = photos.photos[0][-1].file_id if photos.total_count and photos.photos else None
+        except Exception:
+            log.exception("Could not read Telegram profile photo for user %s", message.from_user.id)
         challenge.otp_hash = hashlib.sha256((challenge_hash + ":" + code).encode()).hexdigest()
         challenge.sent_at = now
         challenge.attempts = 0
+        phone = challenge.phone or ""
         await session.commit()
+    masked_phone = (phone[:4] + "••••" + phone[-2:]) if len(phone) >= 8 else "рақами воридшуда"
     await message.answer(
         "🔐 <b>Рамзи тасдиқи TAJ DONATOR</b>\n\n"
+        f"📱 Рақам: <code>{masked_phone}</code>\n"
         f"<code>{code}</code>\n\n"
         "Ин рамз 10 дақиқа эътибор дорад. Онро танҳо дар сомонаи расмии TAJ DONATOR ворид кун. Ба ҳеҷ кас нафирист."
     )
