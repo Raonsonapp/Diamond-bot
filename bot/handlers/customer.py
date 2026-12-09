@@ -3085,25 +3085,37 @@ async def _ff_ask_battery(message: Message, state: FSMContext) -> None:
     )
 
 
-def _ff_sensitivity_preset(device_model: str, ram_gb: int | None) -> dict[str, int | str]:
-    """Return a practical community starting preset, not an official Garena profile."""
-    model = (device_model or "").casefold().replace("-", " ")
-    # Redmi Note 13 family preset based on the tested community reference supplied
-    # for this project. Other devices use conservative RAM-tier starting points.
-    if "redmi note 13" in model:
-        values = {"general": 161, "red_dot": 155, "2x": 153, "4x": 149, "sniper": 102, "free_look": 125, "fire_button": 42}
-        return {"profile": "Redmi Note 13 · Community preset", **values}
-    ram = ram_gb or 4
-    if ram >= 12:
-        values = {"general": 180, "red_dot": 170, "2x": 160, "4x": 150, "sniper": 95, "free_look": 140, "fire_button": 48}
-        tier = "High performance"
-    elif ram >= 6:
-        values = {"general": 170, "red_dot": 160, "2x": 155, "4x": 145, "sniper": 90, "free_look": 135, "fire_button": 46}
-        tier = "Balanced"
+def _ff_sensitivity_preset(device_model: str, ram_gb: int | None, refresh_rate_hz: int | None = None) -> dict[str, int | str]:
+    """Generate a device-specific starting profile; not an official or proven optimal setting."""
+    model = " ".join((device_model or "").casefold().replace("-", " ").split())
+    ram = max(1, min(64, ram_gb or 4))
+    hz = max(30, min(240, refresh_rate_hz or 60))
+    # Stable per-model variation prevents every handset in the same RAM tier
+    # receiving an identical preset. Hardware affects only small adjustments.
+    fingerprint = sum((index + 1) * ord(char) for index, char in enumerate(model)) % 7 - 3
+    performance = (ram - 4) * 0.65 + (hz - 60) * 0.035
+    if any(tag in model for tag in ("poco", "rog", "redmagic", "black shark", "gaming")):
+        performance += 2
+        family = "Gaming"
+    elif any(tag in model for tag in ("iphone", "galaxy s", "galaxy z", "oneplus")):
+        performance += 1
+        family = "Premium"
+    elif any(tag in model for tag in ("redmi", "galaxy a", "realme c", "oppo a", "vivo y")):
+        family = "Everyday"
     else:
-        values = {"general": 160, "red_dot": 150, "2x": 145, "4x": 135, "sniper": 85, "free_look": 125, "fire_button": 44}
-        tier = "Entry-level"
-    return {"profile": f"{tier} · Generic preset", **values}
+        family = "Personalized"
+    def bounded(value: float) -> int:
+        return max(0, min(200, round(value)))
+    values = {
+        "general": bounded(168 + performance + fingerprint),
+        "red_dot": bounded(158 + performance * 0.9 + fingerprint),
+        "2x": bounded(150 + performance * 0.75 + fingerprint),
+        "4x": bounded(142 + performance * 0.55 + fingerprint),
+        "sniper": bounded(88 + performance * 0.25 + fingerprint),
+        "free_look": bounded(132 + performance * 0.65 + fingerprint),
+        "fire_button": max(25, min(70, round(44 + (ram - 4) * 0.25 + fingerprint * 0.5))),
+    }
+    return {"profile": f"{family} · generated for {device_model}", **values}
 
 
 async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
@@ -3130,7 +3142,7 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     fps = {"normal": "Муқаррарӣ", "high": "Баланд", "ultra": "Ultra"}[data["frame_rate"]]
     battery = {"saving": "Сарфаи батарея", "balanced": "Мувозинат", "performance": "Иҷроиши баланд"}[data["battery_mode"]]
     await state.clear()
-    sensitivity = _ff_sensitivity_preset(data["device_model"], data["ram_gb"])
+    sensitivity = _ff_sensitivity_preset(data["device_model"], data["ram_gb"], data.get("refresh_rate_hz"))
     sensitivity_text = (
         "\n\n🎯 <b>ҲАССОСИЯТИ ТАВСИЯВӢ</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
