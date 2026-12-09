@@ -72,7 +72,7 @@ startup_stage = "starting"
 async def _start_private_api():
     global backend_runner
     backend = aiohttp_web.Application(client_max_size=8 * 1024 * 1024)
-    register_wallet_api(backend, shop_bot)
+    register_wallet_api(backend, shop_bot, verification_bot)
 
     async def health(_request):
         return aiohttp_web.json_response({
@@ -408,9 +408,9 @@ app.add_middleware(
         "https://taj-donator-storefront.vercel.app",
         "https://taj-donator.ehsonmahmadmurodov.workers.dev",
     ],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
     max_age=600,
 )
 

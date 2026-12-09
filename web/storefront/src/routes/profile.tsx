@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Gift, Globe, Headphones, Instagram, Lock, Moon, Receipt, Send, Settings, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/site-shell";
-import { apiGetLedger, apiGetName, apiGetOrders, apiSaveName } from "@/lib/api";
+import { API_BASE, apiGetLedger, apiGetName, apiGetOrders, apiSaveName } from "@/lib/api";
 import { t, useLang, type Lang } from "@/lib/i18n";
 import { money } from "@/lib/orders";
 import { loadReviews, type ReviewItem } from "@/lib/shop-ai";
@@ -38,6 +38,15 @@ function ProfilePage() {
   const [openTheme, setOpenTheme] = useState(false);
   const [openCoupon, setOpenCoupon] = useState(false);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [phone, setPhone] = useState("");
+  const [registered, setRegistered] = useState(false);
+  const [telegramUsername, setTelegramUsername] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [verificationUrl, setVerificationUrl] = useState("");
+  const [otp, setOtp] = useState("");
+  const [registrationBusy, setRegistrationBusy] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState("");
 
   useEffect(() => {
     void apiGetName().then(setName);
@@ -48,11 +57,100 @@ function ProfilePage() {
       setSpent(sum);
     });
     void loadReviews().then(setReviews);
+    const savedChallenge = sessionStorage.getItem("td-registration-challenge") ?? "";
+    const savedUrl = sessionStorage.getItem("td-registration-url") ?? "";
+    const savedPhone = sessionStorage.getItem("td-registration-phone") ?? "";
+    if (savedChallenge && savedUrl) {
+      setChallenge(savedChallenge);
+      setVerificationUrl(savedUrl);
+      setPhone(savedPhone);
+    }
+    void fetch(`${API_BASE}/api/v1/me`, { credentials: "include", cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return;
+      const profile = await response.json();
+      setRegistered(true);
+      setPhone(profile.phone ?? "");
+      setTelegramUsername(profile.username ?? "");
+      setAvatarUrl(profile.avatar_url ? `${profile.avatar_url}?v=${Date.now()}` : "");
+      if (profile.name) setName(profile.name);
+    }).catch(() => undefined);
   }, []);
 
   async function save() {
     await apiSaveName(name);
     setSaved(true);
+  }
+
+  async function startRegistration() {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 7 || digits.length > 15) {
+      setRegistrationMessage("Рақами телефонро дуруст ворид кун.");
+      return;
+    }
+    setRegistrationBusy(true);
+    setRegistrationMessage("Дархост фиристода мешавад…");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/auth/registration/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phone }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || data.error || "Хатои бақайдгирӣ");
+      setChallenge(data.challenge);
+      setVerificationUrl(data.verification_url);
+      sessionStorage.setItem("td-registration-challenge", data.challenge);
+      sessionStorage.setItem("td-registration-url", data.verification_url);
+      sessionStorage.setItem("td-registration-phone", phone);
+      setRegistrationMessage("Акнун ба Telegram гузар ва тугмаи START-ро пахш кун. Рамзи 6-рақама ба ту меояд.");
+    } catch (error) {
+      setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
+    } finally {
+      setRegistrationBusy(false);
+    }
+  }
+
+  async function verifyRegistration() {
+    if (!challenge || !/^\d{6}$/.test(otp)) {
+      setRegistrationMessage("Рамзи 6-рақамаро дуруст ворид кун.");
+      return;
+    }
+    setRegistrationBusy(true);
+    setRegistrationMessage("Рамз санҷида мешавад…");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/auth/registration/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ challenge, code: otp }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const messages: Record<string, string> = {
+          invalid_code: "Рамз нодуруст аст.",
+          challenge_expired: "Муҳлати рамз гузашт. Аз нав оғоз кун.",
+          code_not_ready_or_locked: "Рамз ҳоло омода нест ё дархост маҳдуд шудааст.",
+        };
+        throw new Error(messages[data.error] || data.message || "Тасдиқ иҷро нашуд.");
+      }
+      setRegistered(true);
+      setPhone(data.user.phone || phone);
+      setTelegramUsername(data.user.username || "");
+      if (data.user.name) setName(data.user.name);
+      setAvatarUrl(`${API_BASE}/api/v1/me/avatar?v=${Date.now()}`);
+      setRegistrationMessage("Бақайдгирӣ бомуваффақият анҷом ёфт!");
+      setChallenge("");
+      setVerificationUrl("");
+      setOtp("");
+      sessionStorage.removeItem("td-registration-challenge");
+      sessionStorage.removeItem("td-registration-url");
+      sessionStorage.removeItem("td-registration-phone");
+    } catch (error) {
+      setRegistrationMessage(error instanceof Error ? error.message : "Хатои пайвастшавӣ");
+    } finally {
+      setRegistrationBusy(false);
+    }
   }
 
   const initial = (name.trim() || "T").slice(0, 1).toUpperCase();
@@ -64,9 +162,13 @@ function ProfilePage() {
         <h1 className="font-display text-3xl font-semibold">{t(lang, "profileTitle")}</h1>
         <div className="glass-card mt-4 p-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-lg font-semibold text-ink">
-              {initial}
-            </span>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Telegram profile" className="size-12 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-lg font-semibold text-ink">
+                {initial}
+              </span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{name.trim() || "TAJ DONATOR"}</p>
               <p className="text-xs text-muted">№{guest || "—"}</p>
@@ -90,6 +192,63 @@ function ProfilePage() {
             </button>
           </div>
         </div>
+
+        <section className="glass-card mt-3 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">Регистрация тавассути Telegram</h2>
+              <p className="mt-1 text-xs text-muted">Рақамро дар сайт ворид кун, рамзи 6-рақама дар боти бақайдгирӣ меояд.</p>
+            </div>
+            {registered ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">Тасдиқ шуд</span> : null}
+          </div>
+          {registered ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <p>📱 Телефон: <strong>{phone}</strong></p>
+              {telegramUsername ? <p className="text-muted">Telegram: @{telegramUsername}</p> : null}
+            </div>
+          ) : (
+            <>
+              <label htmlFor="registration-phone" className="mt-4 block text-xs text-muted">Рақами телефон</label>
+              <input
+                id="registration-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+992 900 00 00 00"
+                className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-sm"
+              />
+              {!challenge ? (
+                <button type="button" disabled={registrationBusy} onClick={() => void startRegistration()} className="mt-3 min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
+                  {registrationBusy ? "Лаҳза…" : "Гирифтани рамзи 6-рақама"}
+                </button>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <a href={verificationUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white">
+                    Кушодани боти Telegram
+                  </a>
+                  <label htmlFor="registration-code" className="block text-xs text-muted">Рамзи 6-рақама</label>
+                  <input
+                    id="registration-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    className="min-h-11 w-full rounded-2xl border border-line bg-bg px-3 text-center text-lg tracking-[0.35em]"
+                  />
+                  <button type="button" disabled={registrationBusy} onClick={() => void verifyRegistration()} className="min-h-11 w-full rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-50">
+                    {registrationBusy ? "Санҷиш…" : "Тасдиқи регистрация"}
+                  </button>
+                </div>
+              )}
+              {registrationMessage ? <p role="status" className="mt-3 text-xs text-muted">{registrationMessage}</p> : null}
+            </>
+          )}
+        </section>
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[

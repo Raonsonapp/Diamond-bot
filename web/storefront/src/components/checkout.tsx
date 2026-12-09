@@ -4,9 +4,8 @@ import { useState } from "react";
 import type { Game, Pack } from "@/lib/catalog";
 import { addCart } from "@/lib/cart";
 import { t, useLang } from "@/lib/i18n";
-import { money, type PayMethod } from "@/lib/orders";
-
-const METHODS: PayMethod[] = ["alif", "eskhata", "dcity", "spitamen"];
+import { money } from "@/lib/orders";
+import { apiCreateWalletOrder } from "@/lib/api";
 
 function validatePlayer(game: Game, value: string, lang: "tg" | "ru" | "en" | "uz"): string | null {
   const trimmed = value.trim();
@@ -31,7 +30,6 @@ export function Checkout({ game }: { game: Game }) {
   const [playerId, setPlayerId] = useState("");
   const [zone, setZone] = useState("");
   const [server, setServer] = useState(game.servers?.[0] ?? "");
-  const [method, setMethod] = useState<PayMethod>("alif");
   const [nickname, setNickname] = useState("");
   const [checkedFor, setCheckedFor] = useState("");
   const [error, setError] = useState("");
@@ -122,58 +120,43 @@ export function Checkout({ game }: { game: Game }) {
       setError(t(lang, "needCheck"));
       return;
     }
-    setOrderId("bot");
+    const productId = Number(pack.id.replace(/^srv-/, ""));
+    if (!Number.isInteger(productId) || productId <= 0 || !pack.id.startsWith("srv-")) {
+      setError(lang === "tg" ? "Ин маҳсулот ҳоло ба каталоги сервер пайваст нест. Маҳсулоти сервериро интихоб кунед." : "Этот товар ещё не подключён к серверному каталогу.");
+      return;
+    }
+    setBusy(true);
     setError("");
+    try {
+      const idempotencyKey = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `td-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const result = await apiCreateWalletOrder(productId, playerId.trim(), idempotencyKey);
+      setOrderId(String(result.order_id));
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "order_failed";
+      setError(reason === "insufficient_balance"
+        ? (lang === "tg" ? "Баланс намерасад. Аввал балансро пур кун." : "Недостаточно средств. Сначала пополните баланс.")
+        : reason === "unauthorized"
+          ? (lang === "tg" ? "Аввал дар профил тавассути Telegram сабти ном кун." : "Сначала войдите через Telegram в профиле.")
+          : (lang === "tg" ? "Фармоиш сохта нашуд. Баъдтар такрор кун." : "Не удалось создать заказ. Попробуйте позже."));
+    } finally { setBusy(false); }
   }
 
   if (orderId && pack) {
     return (
       <aside className="glass-card mt-4 p-5">
-        <p className="text-sm font-semibold text-gold">{t(lang, "openBot")}</p>
-        <h2 className="mt-2 font-display text-2xl font-semibold">{playerId.trim()}</h2>
-        <p className="mt-3 text-sm text-muted">{t(lang, "realOrder")}</p>
+        <p className="text-sm font-semibold text-emerald-300">Фармоиш дар сервер сабт шуд</p>
+        <h2 className="mt-2 font-display text-2xl font-semibold">Фармоиш #${orderId}</h2>
+        <p className="mt-3 text-sm text-muted">Маблағ аз баланси серверӣ гирифта шуд. Вазъи иҷроишро дар таърихи фармоишҳо бин.</p>
         <dl className="mt-5 space-y-2 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{game.name}</dt>
-            <dd className="font-medium">
-              {pack.amount} {pack.unit}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{nickname}</dt>
-            <dd className="tabular-nums">{playerId.trim()}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t(lang, "somoni")}</dt>
-            <dd className="tabular-nums font-semibold text-gold">{money(pack.price)}</dd>
-          </div>
+          <div className="flex justify-between gap-3"><dt className="text-muted">{game.name}</dt><dd className="font-medium">{pack.amount} {pack.unit}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-muted">Никнейм</dt><dd className="font-medium">{nickname}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-muted">Player ID</dt><dd className="tabular-nums">{playerId.trim()}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-muted">{t(lang, "somoni")}</dt><dd className="font-semibold text-gold">{money(pack.price)} TJS</dd></div>
         </dl>
-        <a
-          href="https://t.me/FF_MARGEDAR_BOT"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-5 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gold font-semibold text-ink"
-        >
-          {t(lang, "openBot")}
-        </a>
-        <a
-          href="https://mahmadmurodov-ff-margedar-bot.hf.space"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-raised font-medium"
-        >
-          {t(lang, "botServer")}
-        </a>
-        <button
-          type="button"
-          onClick={() => {
-            setOrderId("");
-            setCopied(false);
-          }}
-          className="mt-2 min-h-11 w-full text-sm text-muted"
-        >
-          {t(lang, "another")}
-        </button>
+        <Link to="/orders" className="mt-5 flex min-h-12 w-full items-center justify-center rounded-2xl bg-gold font-semibold text-ink">Дидани фармоишҳо</Link>
+        <button type="button" onClick={() => { setOrderId(""); setCopied(false); }} className="mt-2 min-h-11 w-full text-sm text-muted">{t(lang, "another")}</button>
       </aside>
     );
   }
@@ -289,15 +272,15 @@ export function Checkout({ game }: { game: Game }) {
             <div className="flex justify-between gap-3"><span className="text-muted">{t(lang, "playerId")}</span><strong>{playerId}</strong></div>
             <div className="flex justify-between gap-3 border-t border-white/10 pt-3"><span className="font-semibold">{t(lang, "somoni")}</span><strong className="text-xl text-gold">{pack ? money(pack.price) : "—"} TJS</strong></div>
           </div>
-          <p className="mt-4 text-sm font-semibold">{t(lang, "payWith")}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {METHODS.map((item) => <button key={item} type="button" onClick={() => setMethod(item)}
-              className={`glass-chip min-h-12 rounded-xl text-sm font-semibold ${method === item ? "border-gold bg-gold/15 text-gold" : "text-fg"}`}>{t(lang, item)}</button>)}
+          <div className="glass-chip mt-4 rounded-xl p-3 text-sm">
+            <p className="font-semibold text-gold">Пардохт аз баланси TAJ DONATOR</p>
+            <p className="mt-1 text-xs text-muted">Агар баланс намерасад, аввал онро дар саҳифаи пардохт пур кун.</p>
+            <Link to="/balance" className="mt-2 inline-flex text-sm font-semibold text-gold">Пур кардани баланс →</Link>
           </div>
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => setActiveStep(2)} className="glass-chip min-h-12 flex-1 rounded-xl font-semibold">{t(lang, "back")}</button>
-            <button type="button" onClick={() => void confirm()} className="min-h-12 flex-1 rounded-xl bg-gold font-bold text-ink">{t(lang, "confirm")}</button>
+            <button type="button" onClick={() => void confirm()} disabled={busy} className="min-h-12 flex-1 rounded-xl bg-gold font-bold text-ink disabled:opacity-50">{busy ? "Сохта мешавад…" : t(lang, "confirm")}</button>
           </div>
         </div>
       ) : null}

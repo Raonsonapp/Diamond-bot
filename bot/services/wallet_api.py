@@ -131,7 +131,7 @@ async def api_admin_login(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_credentials"}, status=401)
     _ADMIN_ATTEMPTS.pop(ip, None)
     response = web.json_response({"ok": True})
-    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="Strict", max_age=28800, path="/")
+    response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="None", max_age=28800, path="/")
     return response
 
 
@@ -148,11 +148,81 @@ async def api_admin_overview(request: web.Request) -> web.Response:
         users_count = (await session.execute(select(User))).scalars().all()
         products = (await session.execute(select(Product).order_by(Product.id))).scalars().all()
         orders = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(100))).scalars().all()
+        topups = (await session.execute(
+            select(WalletTopupRequest).where(WalletTopupRequest.status == "pending")
+            .order_by(WalletTopupRequest.created_at.asc()).limit(100)
+        )).scalars().all()
         return web.json_response({
-            "stats": {"users": len(users_count), "products": len(products), "orders": len(orders)},
+            "stats": {"users": len(users_count), "products": len(products), "orders": len(orders), "pending_topups": len(topups)},
             "products": [{"id": p.id, "name": p.display_name, "category": p.category.value, "quantity": p.total_diamonds, "price_somoni": p.price_somoni, "active": p.is_active} for p in products],
-            "orders": [{"id": o.id, "user_id": o.user_id, "product_id": o.product_id, "recipient": o.ff_player_id, "amount_somoni": o.amount_somoni, "status": o.status.value, "created_at": o.created_at.isoformat() if o.created_at else None} for o in orders]
+            "orders": [{"id": o.id, "user_id": o.user_id, "product_id": o.product_id, "recipient": o.ff_player_id, "amount_somoni": o.amount_somoni, "status": o.status.value, "created_at": o.created_at.isoformat() if o.created_at else None} for o in orders],
+            "topups": [{"id": row.id, "user_id": row.user_id, "amount_somoni": round(float(row.amount_somoni), 2), "bank": row.bank or "dc", "proof_submitted": row.payment_reference == "web_proof_submitted", "created_at": row.created_at.isoformat() if row.created_at else None} for row in topups],
         })
+
+
+async def api_admin_topup_action(request: web.Request) -> web.Response:
+    """Admin reviews a real bank transfer; credit the wallet once only."""
+    if not _is_admin(request):
+        return web.json_response({"error": "admin_required"}, status=401)
+    try:
+        request_id = int(request.match_info["request_id"])
+        body = await request.json()
+        action = str(body.get("action", "")).strip().lower()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    if action not in ("approve", "reject"):
+        return web.json_response({"error": "invalid_action"}, status=400)
+
+    from datetime import datetime, timezone
+    user_id = None
+    amount = 0.0
+    async with get_session() as session:
+        locked = await session.execute(
+            select(WalletTopupRequest).where(WalletTopupRequest.id == request_id).with_for_update()
+        )
+        topup = locked.scalar_one_or_none()
+        if topup is None:
+            return web.json_response({"error": "topup_not_found"}, status=404)
+        if topup.status != "pending":
+            return web.json_response({"error": "topup_already_processed", "status": topup.status}, status=409)
+        if action == "approve":
+            if topup.payment_reference != "web_proof_submitted":
+                return web.json_response({"error": "receipt_not_submitted"}, status=409)
+            user = await session.get(User, topup.user_id)
+            if user is None:
+                return web.json_response({"error": "account_not_found"}, status=404)
+            ledger_ref = f"manual_topup:{topup.id}"
+            existing = await session.execute(
+                select(WalletTransaction).where(WalletTransaction.reference == ledger_ref)
+            )
+            if existing.scalar_one_or_none() is not None:
+                return web.json_response({"error": "topup_already_credited"}, status=409)
+            amount = round(float(topup.amount_somoni), 2)
+            user.wallet_balance_somoni = round(float(user.wallet_balance_somoni or 0) + amount, 2)
+            session.add(WalletTransaction(
+                user_id=topup.user_id, amount_somoni=amount, kind="manual_topup",
+                reference=ledger_ref, note=f"payment_ref:admin_verified_topup:{topup.id}",
+            ))
+            topup.status = "approved"
+            topup.payment_reference = f"admin_verified_topup:{topup.id}"
+            topup.approved_at = datetime.now(timezone.utc)
+        else:
+            topup.status = "rejected"
+        user_id = topup.user_id
+        await session.commit()
+
+    try:
+        if action == "approve":
+            await request.app["telegram_bot"].send_message(
+                user_id, f"✅ Пардохти шумо тасдиқ шуд! Ба баланс +{amount:.2f} сомонӣ илова шуд."
+            )
+        else:
+            await request.app["telegram_bot"].send_message(
+                user_id, f"❌ Дархости пуркунии баланс #{request_id} рад шуд. Барои маълумот ба дастгирӣ муроҷиат кунед."
+            )
+    except Exception:
+        log.exception("Could not notify user %s about top-up #%s", user_id, request_id)
+    return web.json_response({"ok": True, "request_id": request_id, "status": "approved" if action == "approve" else "rejected"})
 
 
 async def api_admin_product_update(request: web.Request) -> web.Response:
@@ -178,16 +248,25 @@ async def api_admin_product_update(request: web.Request) -> web.Response:
 
 
 async def api_registration_start(request: web.Request) -> web.Response:
-    """Create a short-lived challenge. The separate Telegram bot delivers the OTP."""
+    """Create a short-lived challenge bound to the phone entered on the website."""
     import secrets
     if not config.verification_bot_token:
         return web.json_response({"error": "registration_bot_not_configured"}, status=503)
+    try:
+        body = await request.json()
+        raw_phone = str(body.get("phone", "")).strip()
+    except Exception:
+        return web.json_response({"error": "invalid_request"}, status=400)
+    digits = "".join(char for char in raw_phone if char.isdigit())
+    if not 7 <= len(digits) <= 15:
+        return web.json_response({"error": "invalid_phone", "message": "Рақами телефонро дуруст ворид кунед."}, status=400)
+    phone = ("+" if raw_phone.startswith("+") else "") + digits
     nonce = secrets.token_urlsafe(24)
     challenge_hash = hashlib.sha256(nonce.encode()).hexdigest()
     now = int(time.time())
     async with get_session() as session:
         session.add(RegistrationChallenge(
-            challenge_hash=challenge_hash, expires_at=now + 600
+            challenge_hash=challenge_hash, phone=phone, expires_at=now + 600
         ))
         await session.commit()
     deep_link = f"https://t.me/{config.verification_bot_username}?start=reg_{nonce}"
@@ -217,17 +296,24 @@ async def api_registration_verify(request: web.Request) -> web.Response:
         user_id = int(challenge.telegram_user_id)
         username = challenge.username
         full_name = challenge.full_name or username or str(user_id)
+        phone = challenge.phone
+        photo_file_id = challenge.photo_file_id
         user = await session.get(User, user_id)
         if user is None:
-            user = User(id=user_id, username=username, full_name=full_name)
+            user = User(
+                id=user_id, username=username, full_name=full_name,
+                phone=phone, telegram_photo_file_id=photo_file_id,
+            )
             session.add(user)
         else:
             user.username = username or user.username
             user.full_name = full_name or user.full_name
+            user.phone = phone or user.phone
+            user.telegram_photo_file_id = photo_file_id or user.telegram_photo_file_id
         challenge.consumed_at = now
         await session.commit()
-    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name}})
-    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="Lax", max_age=1209600, path="/")
+    response = web.json_response({"ok": True, "user": {"id": user_id, "username": username, "name": full_name, "phone": phone}})
+    response.set_cookie("td_session", _make_web_session(user_id, username, full_name), httponly=True, secure=True, samesite="None", max_age=1209600, path="/")
     return response
 
 
@@ -289,9 +375,40 @@ async def api_me(request: web.Request) -> web.Response:
             "telegram_user_id": user_id,
             "username": user.username,
             "name": user.full_name,
+            "phone": user.phone,
+            "avatar_url": "/api/v1/me/avatar" if user.telegram_photo_file_id else None,
             "wallet_balance_somoni": round(float(user.wallet_balance_somoni or 0), 2),
             "currency": "TJS",
         })
+
+
+async def api_me_avatar(request: web.Request) -> web.Response:
+    """Stream the customer's Telegram profile photo without exposing bot tokens."""
+    user_id = await _authenticate(request)
+    if user_id is None:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    async with get_session() as session:
+        user = await session.get(User, user_id)
+        photo_file_id = user.telegram_photo_file_id if user else None
+    if not photo_file_id:
+        return web.json_response({"error": "avatar_not_found"}, status=404)
+    verification_bot = request.app.get("verification_bot")
+    if verification_bot is None:
+        return web.json_response({"error": "avatar_service_unavailable"}, status=503)
+    try:
+        telegram_file = await verification_bot.get_file(photo_file_id)
+        content = await verification_bot.download_file(telegram_file.file_path)
+        if content is None:
+            raise RuntimeError("Telegram returned an empty profile photo")
+        body = content.getvalue() if hasattr(content, "getvalue") else content.read()
+        return web.Response(
+            body=body,
+            content_type="image/jpeg",
+            headers={"Cache-Control": "private, max-age=3600"},
+        )
+    except Exception:
+        log.exception("Could not stream Telegram avatar for user %s", user_id)
+        return web.json_response({"error": "avatar_unavailable"}, status=502)
 
 
 _PLAYER_VALIDATE_ATTEMPTS: dict[str, list[float]] = {}
@@ -736,17 +853,22 @@ async def api_support_ticket(request: web.Request) -> web.Response:
     return web.json_response({"ok": True}, status=202)
 
 
-def register_wallet_api(app: web.Application, bot) -> None:
+def register_wallet_api(app: web.Application, bot, verification_bot=None) -> None:
     app["telegram_bot"] = bot
+    app["verification_bot"] = verification_bot
     app.router.add_post("/api/v1/admin/login", api_admin_login)
     app.router.add_post("/api/v1/admin/logout", api_admin_logout)
     app.router.add_get("/api/v1/admin/overview", api_admin_overview)
+    app.router.add_post("/api/v1/admin/topups/{request_id}", api_admin_topup_action)
     app.router.add_patch("/api/v1/admin/products/{product_id}", api_admin_product_update)
     app.router.add_post("/api/v1/auth/registration/start", api_registration_start)
     app.router.add_post("/api/v1/auth/registration/verify", api_registration_verify)
     app.router.add_post("/api/v1/auth/telegram", api_telegram_login)
     app.router.add_post("/api/v1/auth/logout", api_logout)
     app.router.add_get("/api/v1/me", api_me)
+    app.router.add_put("/api/v1/profile", api_profile_update)
+    app.router.add_get("/api/v1/wallet/transactions", api_wallet_transactions)
+    app.router.add_get("/api/v1/me/avatar", api_me_avatar)
     app.router.add_get("/api/v1/wallet/topups", api_wallet_topups)
     app.router.add_post("/api/v1/wallet/topups", api_wallet_topup_create)
     app.router.add_post("/api/v1/wallet/topups/{request_id}/proof", api_wallet_topup_proof)
