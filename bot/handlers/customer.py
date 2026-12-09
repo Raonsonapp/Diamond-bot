@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from bot.config import config
 from bot.media_ids import DC_IMAGE_FILE_ID, ALIF_IMAGE_FILE_ID, FREE_FIRE_IMAGE_FILE_ID, PUBG_IMAGE_FILE_ID
-from bot.db.models import OrderStatus, Product, ProductCategory, User
+from bot.db.models import FFDeviceSettings, OrderStatus, Product, ProductCategory, User
 from bot.db.repo import (
     accept_terms,
     count_referrals,
@@ -66,7 +66,7 @@ from bot.services.contest import maybe_declare_contest_winner
 from bot.services.payments import get_payment_provider
 from bot.services.pricing import apply_customer_prices, quote_custom_price
 from bot.services.sponsor import is_subscribed_to_sponsor_channel
-from bot.states import ApiAccessFlow, OrderFlow, WalletTopupFlow
+from bot.states import ApiAccessFlow, FFSettingsFlow, OrderFlow, WalletTopupFlow
 from bot.texts import FAQ_TEXT, TERMS_TEXT
 
 # Custom-amount ("Миқдори дигар") is only ever shown on the Telegram
@@ -3020,6 +3020,74 @@ async def payment_change_bank_back(callback: CallbackQuery, state: FSMContext) -
         reply_markup=payment_link_keyboard(invoice.pay_url) if invoice.pay_url else payment_link_keyboard(),
     )
     await callback.answer()
+
+
+
+
+@router.callback_query(F.data == "ffsettings:open")
+async def ff_settings_open(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(FFSettingsFlow.entering_device)
+    async with get_session() as session:
+        row = await session.get(FFDeviceSettings, callback.from_user.id)
+    current = ""
+    if row:
+        current = (
+            f"\\n\\n📱 Маълумоти ҳозира: <b>{html.escape(row.device_model or '—')}</b>"
+            f"\\nRAM: {row.ram_gb or '—'} GB · Хотира: {row.storage_gb or '—'} GB · Экран: {row.refresh_rate_hz or '—'} Hz"
+        )
+    await callback.message.answer(
+        "🎮 <b>Танзимоти Free Fire</b>\\n\\n"
+        "Модели телефон ва хусусиятҳои онро дар як сатр фиристед бо ҳамин шакл:\\n"
+        "<code>Redmi Note 13 4G | 8 | 128 | 90</code>\\n\\n"
+        "Тартиб: <b>Модел | RAM (GB) | Хотира (GB) | Hz</b>\\n"
+        "Агар Hz-ро надонед, охирашро 0 нависед."
+        + current
+        + "\\n\\nМаълумот танҳо барои профили худатон сабт мешавад.",
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.message(FFSettingsFlow.entering_device, F.text)
+async def ff_settings_save_from_telegram(message: Message, state: FSMContext) -> None:
+    parts = [part.strip() for part in (message.text or "").split("|")]
+    if len(parts) != 4:
+        await message.answer("❌ Формат нодуруст аст. Намуна:\\n<code>Redmi Note 13 4G | 8 | 128 | 90</code>", parse_mode="HTML")
+        return
+    model = parts[0][:100]
+    try:
+        ram = int(parts[1])
+        storage = int(parts[2])
+        hz = int(parts[3]) if parts[3] else 0
+    except ValueError:
+        await message.answer("❌ RAM, хотира ва Hz бояд рақам бошанд. Дубора фиристед.")
+        return
+    if not model or not 1 <= ram <= 64 or not 8 <= storage <= 4096 or (hz != 0 and not 30 <= hz <= 240):
+        await message.answer("❌ Қиматҳо дуруст нестанд. RAM: 1–64, хотира: 8–4096, Hz: 0 ё 30–240.")
+        return
+    async with get_session() as session:
+        user = await session.get(User, message.from_user.id)
+        if user is None:
+            await message.answer("Аввал /start фиристед ва аккаунтатонро фаъол кунед.")
+            await state.clear()
+            return
+        row = await session.get(FFDeviceSettings, message.from_user.id)
+        if row is None:
+            row = FFDeviceSettings(user_id=message.from_user.id)
+            session.add(row)
+        row.device_model = model
+        row.ram_gb = ram
+        row.storage_gb = storage
+        row.refresh_rate_hz = hz or None
+        await session.commit()
+    await state.clear()
+    await message.answer(
+        "✅ <b>Танзимоти дастгоҳ сабт шуд!</b>\\n\\n"
+        f"📱 {html.escape(model)}\\nRAM: {ram} GB · Хотира: {storage} GB · Экран: {hz or 'номаълум'} Hz\\n\\n"
+        "Ин маълумот дар ҳамон базаи аккаунти TAJ DONATOR нигоҳ дошта шуд.",
+        parse_mode="HTML",
+        reply_markup=main_menu_keyboard(),
+    )
 
 
 @router.message(F.text)
