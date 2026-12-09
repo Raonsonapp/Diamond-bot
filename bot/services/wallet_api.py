@@ -129,7 +129,6 @@ async def api_admin_session_from_customer(request: web.Request) -> web.Response:
     response.set_cookie("td_admin", _admin_session_token(configured_phone), httponly=True, secure=True, samesite="None", max_age=28800, path="/")
     return response
 
-
 async def api_admin_login(request: web.Request) -> web.Response:
     # The phone and PIN are server-side environment secrets, never sent to the
     # browser bundle. This low-cost PIN option is intentionally single-admin.
@@ -357,7 +356,7 @@ async def api_telegram_login(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_login_payload"}, status=400)
     if not config.bot_token or not supplied_hash or user_id <= 0 or abs(int(time.time()) - auth_date) > 86400:
         return web.json_response({"error": "login_expired_or_invalid"}, status=401)
-    check = "\\n".join(f"{k}={data[k]}" for k in sorted(data) if k != "hash")
+    check = "\n".join(f"{k}={data[k]}" for k in sorted(data) if k != "hash")
     secret = hashlib.sha256(config.bot_token.encode()).digest()
     expected = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, supplied_hash):
@@ -763,17 +762,11 @@ async def api_wallet_topup_proof(request: web.Request) -> web.Response:
         display_name = user.full_name if user and user.full_name else "Мизоҷ"
         username = user.username if user and user.username else "—"
     caption = (
-        f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>
-"
-        f"💰 Маблағ: {amount:.2f} сомонӣ
-"
-        f"👤 Корбар: {html.escape(display_name)} (@{html.escape(username)})
-"
-        f"🆔 User ID: <code>{user_id}</code>
-"
-        "🌐 Манбаъ: сомонаи TAJ DONATOR
-
-"
+        f"🧾 <b>Чеки пуркунии баланс #{request_id_raw}</b>\n"
+        f"💰 Маблағ: {amount:.2f} сомонӣ\n"
+        f"👤 Корбар: {html.escape(display_name)} (@{html.escape(username)})\n"
+        f"🆔 User ID: <code>{user_id}</code>\n"
+        "🌐 Манбаъ: сомонаи TAJ DONATOR\n\n"
         "❗️ Пеш аз тасдиқ, ворид шудани маблағро дар ҳисоби бонкӣ мустақилона санҷед."
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[
@@ -890,13 +883,9 @@ async def api_support_ticket(request: web.Request) -> web.Response:
         user = await session.get(User, user_id)
         username = user.username if user and user.username else "—"
     text = (
-        "📩 <b>Паёми нав аз сомонаи TAJ DONATOR</b>
-"
-        f"👤 {html.escape(name or 'Мизоҷ')} (@{html.escape(username)})
-"
-        f"🆔 <code>{user_id}</code>
-
-{html.escape(message)}"
+        "📩 <b>Паёми нав аз сомонаи TAJ DONATOR</b>\n"
+        f"👤 {html.escape(name or 'Мизоҷ')} (@{html.escape(username)})\n"
+        f"🆔 <code>{user_id}</code>\n\n{html.escape(message)}"
     )
     delivered = False
     for target in targets:
