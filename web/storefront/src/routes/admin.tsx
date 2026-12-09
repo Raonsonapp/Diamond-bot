@@ -12,6 +12,7 @@ type AdminData = {
   orders: Array<{ id: number; user_id: number; product_id: number; recipient: string; amount_somoni: number; status: string; created_at: string | null }>;
   topups: Array<{ id: number; user_id: number; amount_somoni: number; bank: string; proof_submitted: boolean; created_at: string | null }>;
 };
+type AdminTab = "receipts" | "orders" | "packages" | "stats";
 
 async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -28,6 +29,7 @@ function AdminPage() {
   const [data, setData] = useState<AdminData | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<AdminTab>("receipts");
 
   const load = useCallback(async (): Promise<boolean> => {
     try { setData(await adminApi<AdminData>("/overview")); return true; }
@@ -72,6 +74,13 @@ function AdminPage() {
     try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { setData(null); setPin(""); }
   }
 
+  const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
+    { id: "receipts", label: "Чекҳо", count: data?.topups.length ?? 0 },
+    { id: "orders", label: "Фармоишҳо", count: data?.orders.length ?? 0 },
+    { id: "packages", label: "Бастаҳо", count: data?.products.length ?? 0 },
+    { id: "stats", label: "Омор" },
+  ];
+
   return (
     <SiteShell>
       <div className="mx-auto max-w-5xl px-4 py-5">
@@ -86,18 +95,35 @@ function AdminPage() {
           <button disabled={busy} className="min-h-12 w-full rounded-full bg-gold font-bold text-ink disabled:opacity-50">{busy ? "Санҷиш…" : "Ворид шудан"}</button>
         </form> : <>
           <div className="mt-5 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Идоракунӣ</h2><button onClick={() => void logout()} className="glass-chip rounded-full px-4 py-2 text-sm">Баромадан</button></div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {([["Муштариён", data.stats.users], ["Маҳсулот", data.stats.products], ["Фармоишҳо", data.stats.orders], ["Пуркуниҳои интизор", data.stats.pending_topups || 0]] as const).map(([label, value]) => <div key={label} className="glass-card p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl font-bold text-gold">{value}</p></div>)}
-          </div>
-          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Маҳсулот ва нархҳо</h3><div className="mt-3 space-y-3">{data.products.map((product) => <ProductEditor key={product.id} product={product} disabled={busy} onSave={saveProduct} />)}</div></section>
-          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Дархостҳои пуркунии баланс</h3><p className="mt-1 text-xs text-muted">Тасдиқ танҳо пас аз санҷидани воридшавии маблағ дар ҳисоби бонкӣ иҷозат аст.</p><div className="mt-3 space-y-2">{data.topups.map((topup) => <article key={topup.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong>#{topup.id} · {topup.amount_somoni} TJS</strong><span className="text-xs text-muted">{topup.bank.toUpperCase()} · User {topup.user_id}</span></div><p className="mt-1 text-xs text-muted">{topup.proof_submitted ? "Чек фиристода шудааст" : "Чек ҳоло пешниҳод нашудааст"}</p><div className="mt-3 flex gap-2"><button disabled={busy || !topup.proof_submitted} onClick={() => void topupAction(topup.id, "approve")} className="min-h-10 flex-1 rounded-full bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-40">Тасдиқ ва пур кардан</button><button disabled={busy} onClick={() => void topupAction(topup.id, "reject")} className="glass-chip min-h-10 rounded-full px-4 text-sm disabled:opacity-40">Рад</button></div></article>)}{data.topups.length === 0 ? <p className="text-sm text-muted">Дархости интизор нест.</p> : null}</div></section>
-          <section className="glass-card mt-4 p-4"><h3 className="font-semibold">Фармоишҳои охирин</h3><div className="mt-3 space-y-2">{data.orders.map((order) => <article key={order.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm"><div className="flex justify-between gap-3"><strong>#{order.id} · {order.amount_somoni} TJS</strong><span className="text-gold">{order.status}</span></div><p className="mt-1 text-xs text-muted">User {order.user_id} · Product {order.product_id} · ID {order.recipient}</p></article>)}</div></section>
+
+          <nav aria-label="Қисмҳои панели админ" className="mt-4 flex gap-2 overflow-x-auto pb-2">
+            {tabs.map((item) => <button key={item.id} type="button" onClick={() => { setTab(item.id); setMessage(""); }} aria-pressed={tab === item.id} className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold transition-colors ${tab === item.id ? "border-gold bg-gold text-ink shadow-lg" : "glass-chip border-white/10 text-fg"}`}>
+              {item.label}{item.count !== undefined ? <span className={`rounded-full px-2 py-0.5 text-xs ${tab === item.id ? "bg-black/10" : "bg-white/10"}`}>{item.count}</span> : null}
+            </button>)}
+          </nav>
+
+          {tab === "receipts" ? <section className="glass-card mt-3 p-4">
+            <div><h3 className="font-semibold text-lg">Чекҳо ва дархостҳои баланс</h3><p className="mt-1 text-xs text-muted">Тасдиқ танҳо пас аз санҷидани воридшавии маблағ дар ҳисоби бонкӣ иҷозат аст.</p></div>
+            <div className="mt-4 space-y-3">{data.topups.map((topup) => <article key={topup.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong>#{topup.id} · {topup.amount_somoni} TJS</strong><span className="text-xs text-muted">{topup.bank.toUpperCase()} · User {topup.user_id}</span></div><p className="mt-1 text-xs text-muted">{topup.proof_submitted ? "Чек фиристода шудааст" : "Чек ҳоло пешниҳод нашудааст"}</p><div className="mt-3 flex gap-2"><button disabled={busy || !topup.proof_submitted} onClick={() => void topupAction(topup.id, "approve")} className="min-h-10 flex-1 rounded-full bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-40">Тасдиқ ва пур кардан</button><button disabled={busy} onClick={() => void topupAction(topup.id, "reject")} className="glass-chip min-h-10 rounded-full px-4 text-sm disabled:opacity-40">Рад</button></div></article>)}{data.topups.length === 0 ? <EmptyState text="Дархости чек ё пуркунии баланс нест." /> : null}</div>
+          </section> : null}
+
+          {tab === "orders" ? <section className="glass-card mt-3 p-4"><h3 className="font-semibold text-lg">Фармоишҳо</h3><div className="mt-4 space-y-3">{data.orders.map((order) => <article key={order.id} className="rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm"><div className="flex flex-wrap justify-between gap-3"><strong>#{order.id} · {order.amount_somoni} TJS</strong><span className="text-gold">{order.status}</span></div><p className="mt-1 text-xs text-muted">User {order.user_id} · Product {order.product_id} · ID {order.recipient}</p></article>)}{data.orders.length === 0 ? <EmptyState text="Ҳоло фармоише нест." /> : null}</div></section> : null}
+
+          {tab === "packages" ? <section className="glass-card mt-3 p-4"><div><h3 className="font-semibold text-lg">Бастаҳо ва нархҳо</h3><p className="mt-1 text-xs text-muted">Нарх ва ҳолати дастрасии ҳар бастаро идора кунед.</p></div><div className="mt-4 space-y-3">{data.products.map((product) => <ProductEditor key={product.id} product={product} disabled={busy} onSave={saveProduct} />)}{data.products.length === 0 ? <EmptyState text="Бастае ёфт нашуд." /> : null}</div></section> : null}
+
+          {tab === "stats" ? <section className="glass-card mt-3 p-4"><h3 className="font-semibold text-lg">Омори умумӣ</h3><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {([[ "Муштариён", data.stats.users ], [ "Бастаҳо", data.stats.products ], [ "Фармоишҳо", data.stats.orders ], [ "Чекҳои интизор", data.stats.pending_topups || 0 ]] as const).map(([label, value]) => <div key={label} className="glass-card p-4"><p className="text-xs text-muted">{label}</p><p className="mt-2 font-display text-3xl font-bold text-gold">{value}</p></div>)}
+          </div></section> : null}
         </>}
-        {message ? <p className="glass-card mt-3 p-3 text-sm">{message}</p> : null}
-        <p className="mt-4 text-xs text-muted">Тасдиқи чекҳо ва воридшавии маблағ бояд танҳо баъди санҷиши воқеии амалиёти бонкӣ анҷом дода шавад.</p>
+        {message ? <p role="status" className="glass-card mt-3 p-3 text-sm">{message}</p> : null}
+        {data ? <p className="mt-4 text-xs text-muted">Тасдиқи чекҳо ва воридшавии маблағ бояд танҳо баъди санҷиши воқеии амалиёти бонкӣ анҷом дода шавад.</p> : null}
       </div>
     </SiteShell>
   );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return <div className="rounded-xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-muted">{text}</div>;
 }
 
 function ProductEditor({ product, disabled, onSave }: { product: Product; disabled: boolean; onSave: (product: Product) => void }) {
