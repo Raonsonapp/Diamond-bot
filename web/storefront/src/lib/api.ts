@@ -5,9 +5,12 @@
 import type { Order } from "@/lib/orders";
 import type { LedgerRow } from "@/lib/wallet";
 
+// Route browser API traffic through the storefront origin. This keeps the
+// HttpOnly session cookie first-party instead of relying on third-party cookies
+// between Vercel and Hugging Face, which mobile browsers may block.
 export const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "https://mahmadmurodov-ff-margedar-bot.hf.space";
+  (typeof window !== "undefined" ? "/api/backend" : "https://mahmadmurodov-ff-margedar-bot.hf.space");
 
 export type ApiUser = {
   telegram_user_id: number;
