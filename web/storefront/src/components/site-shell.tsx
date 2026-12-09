@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Bell, ClipboardCheck, House, MessageCircle, Moon, Plus, ShoppingCart, Sun, UserRound, Wallet, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { apiGetOrders } from "@/lib/api";
+import { apiGetMe, apiGetOrders } from "@/lib/api";
 import { readCart, removeCart, type CartItem } from "@/lib/cart";
 import { guestNo } from "@/lib/guest";
 import { t, useLang } from "@/lib/i18n";
@@ -35,15 +35,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [chatRows, setChatRows] = useState<ChatRow[]>([]);
 
   useEffect(() => {
-    void fetch("https://mahmadmurodov-ff-margedar-bot.hf.space/api/v1/me", { credentials: "include" })
-      .then(async (res) => {
-        if (!res.ok) {
-          setBalance(null);
-          return;
-        }
-        const data = (await res.json()) as { wallet_balance_somoni?: number };
-        setBalance(Number(data.wallet_balance_somoni ?? 0));
-      })
+    void apiGetMe()
+      .then((data) => setBalance(Number(data.wallet_balance_somoni ?? 0)))
       .catch(() => setBalance(null));
     void apiGetOrders().then(setOrders);
     setCart(readCart());
