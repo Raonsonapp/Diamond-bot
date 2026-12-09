@@ -3085,6 +3085,27 @@ async def _ff_ask_battery(message: Message, state: FSMContext) -> None:
     )
 
 
+def _ff_sensitivity_preset(device_model: str, ram_gb: int | None) -> dict[str, int | str]:
+    """Return a practical community starting preset, not an official Garena profile."""
+    model = (device_model or "").casefold().replace("-", " ")
+    # Redmi Note 13 family preset based on the tested community reference supplied
+    # for this project. Other devices use conservative RAM-tier starting points.
+    if "redmi note 13" in model:
+        values = {"general": 161, "red_dot": 155, "2x": 153, "4x": 149, "sniper": 102, "free_look": 125, "fire_button": 42}
+        return {"profile": "Redmi Note 13 · Community preset", **values}
+    ram = ram_gb or 4
+    if ram >= 12:
+        values = {"general": 180, "red_dot": 170, "2x": 160, "4x": 150, "sniper": 95, "free_look": 140, "fire_button": 48}
+        tier = "High performance"
+    elif ram >= 6:
+        values = {"general": 170, "red_dot": 160, "2x": 155, "4x": 145, "sniper": 90, "free_look": 135, "fire_button": 46}
+        tier = "Balanced"
+    else:
+        values = {"general": 160, "red_dot": 150, "2x": 145, "4x": 135, "sniper": 85, "free_look": 125, "fire_button": 44}
+        tier = "Entry-level"
+    return {"profile": f"{tier} · Generic preset", **values}
+
+
 async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     data = await state.get_data()
     async with get_session() as session:
@@ -3109,6 +3130,20 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     fps = {"normal": "Муқаррарӣ", "high": "Баланд", "ultra": "Ultra"}[data["frame_rate"]]
     battery = {"saving": "Сарфаи батарея", "balanced": "Мувозинат", "performance": "Иҷроиши баланд"}[data["battery_mode"]]
     await state.clear()
+    sensitivity = _ff_sensitivity_preset(data["device_model"], data["ram_gb"])
+    sensitivity_text = (
+        "\\n\\n🎯 <b>ҲАССОСИЯТИ ТАВСИЯВӢ</b>\\n"
+        "━━━━━━━━━━━━━━━━━━\\n"
+        f"1. Обзор: <b>{sensitivity['general']}</b>\\n"
+        f"2. Коллиматор: <b>{sensitivity['red_dot']}</b>\\n"
+        f"3. 2x прицел: <b>{sensitivity['2x']}</b>\\n"
+        f"4. 4x прицел: <b>{sensitivity['4x']}</b>\\n"
+        f"5. Снайперский прицел: <b>{sensitivity['sniper']}</b>\\n"
+        f"6. Камераи озод: <b>{sensitivity['free_look']}</b>\\n"
+        f"🔥 Тугмаи оташ: <b>{sensitivity['fire_button']}%</b>\\n"
+        f"Профил: <i>{html.escape(str(sensitivity['profile']))}</i>\\n"
+        "Қиматҳоро дар танзимоти дохили Free Fire ворид кунед ва мувофиқи ҳисси бозӣ ислоҳ намоед."
+    )
     await message.answer(
         "✅ <b>Танзимоти Free Fire нигоҳ дошта шуд!</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
@@ -3120,7 +3155,7 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
         f"⚡ Frame rate: <b>{fps}</b>\n"
         f"🔋 Батарея: <b>{battery}</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
-        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст.\n"
+        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст.\n"        + sensitivity_text + "\\n"
         "<i>Эзоҳ: ин интихобҳо профилро нигоҳ медоранд; онҳо танзимоти дохили бозиро аз фосила тағйир намедиҳанд. Имконоти FPS аз дастгоҳ ва версияи бозӣ вобастаанд.</i>",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
