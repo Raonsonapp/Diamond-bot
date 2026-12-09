@@ -38,6 +38,7 @@ function AdminPage() {
 
   useEffect(() => {
     let active = true;
+    if (sessionStorage.getItem("td-admin-logout-manual") === "1") return () => { active = false; };
     void adminApi("/session", { method: "POST", body: "{}" }).then(() => load()).catch(() => { if (active) setData(null); });
     return () => { active = false; };
   }, [load]);
@@ -46,6 +47,7 @@ function AdminPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       await adminApi("/login", { method: "POST", body: JSON.stringify({ phone, pin }) });
+      sessionStorage.removeItem("td-admin-logout-manual");
       const loaded = await load();
       if (!loaded) throw new Error("Сессияи админ кушода нашуд. Танзимоти серверро санҷед.");
       setMessage("Воридшавӣ бомуваффақият.");
@@ -75,7 +77,7 @@ function AdminPage() {
   }
 
   async function logout() {
-    try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { setData(null); setPin(""); }
+    try { await adminApi("/logout", { method: "POST", body: "{}" }); } finally { sessionStorage.setItem("td-admin-logout-manual", "1"); setData(null); setPin(""); }
   }
 
   const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
