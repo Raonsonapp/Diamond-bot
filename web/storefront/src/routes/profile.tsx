@@ -199,7 +199,7 @@ function ProfilePage() {
         <h1 className="font-display text-3xl font-semibold">{t(lang, "profileTitle")}</h1>
         <section className="glass-card mt-4 overflow-hidden p-4">
           <div className="flex items-center gap-3">
-            {avatarUrl ? <img src={avatarUrl} alt="Telegram profile" className="size-14 shrink-0 rounded-full object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gold font-display text-xl font-semibold text-ink">{initial}</span>}
+            {avatarUrl ? <img src={avatarUrl} alt="Telegram profile" className="size-14 shrink-0 rounded-full object-cover" /> : <img src="/logo.png" alt="Логотипи ТАЧ ДОНАТОР" className="size-14 shrink-0 rounded-full object-cover" />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-semibold">{name.trim() || "TAJ DONATOR"}</p>
               <p className="text-xs text-muted">№{guest || "—"}</p>
