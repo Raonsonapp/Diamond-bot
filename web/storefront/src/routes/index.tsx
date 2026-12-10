@@ -62,8 +62,8 @@ function Home() {
             </Link>
           ))}
           <Link to="/" className="w-[4.5rem] shrink-0 text-center">
-            <img src="/logo.png" alt="" className="mx-auto size-16 rounded-full object-cover shadow-card" />
-            <span className="mt-2 block truncate text-xs font-semibold">TAJ</span>
+            <img src="/logo.png" alt="Логотипи ТАЧ ДОНАТОР" className="mx-auto size-16 rounded-full object-cover shadow-card" />
+            <span className="mt-2 block truncate text-xs font-semibold">ТАЧ ДОНАТОР</span>
           </Link>
         </div>
 
