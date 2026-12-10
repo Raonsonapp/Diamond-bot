@@ -5,7 +5,7 @@ import { LangProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "TAJ DONATOR";
+const APP_NAME = "ТАЧ ДОНАТОР | Донати бозиҳо дар Тоҷикистон";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -21,6 +21,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "icon", type: "image/png", href: "/logo.png" },
+      { rel: "apple-touch-icon", href: "/logo.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
