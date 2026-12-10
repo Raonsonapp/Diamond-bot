@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /orders
+Disallow: /balance
+Disallow: /ff-settings
+
+Sitemap: https://taj-donator-storefront.vercel.app/sitemap.xml
