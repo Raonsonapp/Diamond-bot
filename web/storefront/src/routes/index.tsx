@@ -8,7 +8,39 @@ import { useLiveGames } from "@/lib/live-catalog";
 import { t, useLang } from "@/lib/i18n";
 import { money } from "@/lib/orders";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "TAJ DONATOR — Хариди донат ва хизматҳои рақамӣ дар Тоҷикистон" },
+      {
+        name: "description",
+        content:
+          "TAJ DONATOR — мағозаи онлайн барои хариди донати Free Fire, PUBG, Mobile Legends ва дигар хизматҳои рақамӣ дар Тоҷикистон. Фармоиш, баланс ва дастгирӣ дар як ҷо.",
+      },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "TAJ DONATOR" },
+      { property: "og:title", content: "TAJ DONATOR — Мағозаи хизматҳои рақамӣ" },
+      {
+        property: "og:description",
+        content: "Донати бозиҳо ва хизматҳои рақамӣ дар Тоҷикистон.",
+      },
+      { property: "og:url", content: "https://taj-donator-storefront.vercel.app/" },
+      {
+        property: "og:image",
+        content: "https://taj-donator-storefront.vercel.app/og.jpg",
+      },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: "https://taj-donator-storefront.vercel.app/",
+      },
+    ],
+  }),
+  component: Home,
+});
 
 const RAIL = ["freefire", "ffid", "pubg", "mlbb", "telegram", "telegram-premium", "standoff", "brawl", "codm"];
 

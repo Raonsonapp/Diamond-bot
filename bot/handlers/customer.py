@@ -3085,6 +3085,39 @@ async def _ff_ask_battery(message: Message, state: FSMContext) -> None:
     )
 
 
+def _ff_sensitivity_preset(device_model: str, ram_gb: int | None, refresh_rate_hz: int | None = None) -> dict[str, int | str]:
+    """Generate a device-specific starting profile; not an official or proven optimal setting."""
+    model = " ".join((device_model or "").casefold().replace("-", " ").split())
+    ram = max(1, min(64, ram_gb or 4))
+    hz = max(30, min(240, refresh_rate_hz or 60))
+    # Stable per-model variation prevents every handset in the same RAM tier
+    # receiving an identical preset. Hardware affects only small adjustments.
+    fingerprint = sum((index + 1) * ord(char) for index, char in enumerate(model)) % 7 - 3
+    performance = (ram - 4) * 0.65 + (hz - 60) * 0.035
+    if any(tag in model for tag in ("poco", "rog", "redmagic", "black shark", "gaming")):
+        performance += 2
+        family = "Gaming"
+    elif any(tag in model for tag in ("iphone", "galaxy s", "galaxy z", "oneplus")):
+        performance += 1
+        family = "Premium"
+    elif any(tag in model for tag in ("redmi", "galaxy a", "realme c", "oppo a", "vivo y")):
+        family = "Everyday"
+    else:
+        family = "Personalized"
+    def bounded(value: float) -> int:
+        return max(0, min(200, round(value)))
+    values = {
+        "general": bounded(168 + performance + fingerprint),
+        "red_dot": bounded(158 + performance * 0.9 + fingerprint),
+        "2x": bounded(150 + performance * 0.75 + fingerprint),
+        "4x": bounded(142 + performance * 0.55 + fingerprint),
+        "sniper": bounded(88 + performance * 0.25 + fingerprint),
+        "free_look": bounded(132 + performance * 0.65 + fingerprint),
+        "fire_button": max(25, min(70, round(44 + (ram - 4) * 0.25 + fingerprint * 0.5))),
+    }
+    return {"profile": f"{family} · generated for {device_model}", **values}
+
+
 async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     data = await state.get_data()
     async with get_session() as session:
@@ -3109,6 +3142,20 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
     fps = {"normal": "Муқаррарӣ", "high": "Баланд", "ultra": "Ultra"}[data["frame_rate"]]
     battery = {"saving": "Сарфаи батарея", "balanced": "Мувозинат", "performance": "Иҷроиши баланд"}[data["battery_mode"]]
     await state.clear()
+    sensitivity = _ff_sensitivity_preset(data["device_model"], data["ram_gb"], data.get("refresh_rate_hz"))
+    sensitivity_text = (
+        "\n\n🎯 <b>ҲАССОСИЯТИ ТАВСИЯВӢ</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"1. Обзор: <b>{sensitivity['general']}</b>\n"
+        f"2. Коллиматор: <b>{sensitivity['red_dot']}</b>\n"
+        f"3. 2x прицел: <b>{sensitivity['2x']}</b>\n"
+        f"4. 4x прицел: <b>{sensitivity['4x']}</b>\n"
+        f"5. Снайперский прицел: <b>{sensitivity['sniper']}</b>\n"
+        f"6. Камераи озод: <b>{sensitivity['free_look']}</b>\n"
+        f"🔥 Тугмаи оташ: <b>{sensitivity['fire_button']}%</b>\n"
+        f"Профил: <i>{html.escape(str(sensitivity['profile']))}</i>\n"
+        "Қиматҳоро дар танзимоти дохили Free Fire ворид кунед ва мувофиқи ҳисси бозӣ ислоҳ намоед."
+    )
     await message.answer(
         "✅ <b>Танзимоти Free Fire нигоҳ дошта шуд!</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
@@ -3120,7 +3167,7 @@ async def _ff_finish(message: Message, state: FSMContext, user_id: int) -> None:
         f"⚡ Frame rate: <b>{fps}</b>\n"
         f"🔋 Батарея: <b>{battery}</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
-        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст.\n"
+        "Маълумот дар профили шумо сабт шуд ва аз сайт ҳам дастрас аст."\n        + sensitivity_text + "\n"
         "<i>Эзоҳ: ин интихобҳо профилро нигоҳ медоранд; онҳо танзимоти дохили бозиро аз фосила тағйир намедиҳанд. Имконоти FPS аз дастгоҳ ва версияи бозӣ вобастаанд.</i>",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
