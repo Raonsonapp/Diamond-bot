@@ -9,6 +9,18 @@ import { money } from "@/lib/orders";
 type GamesSearch = { q: string; cat: string };
 
 export const Route = createFileRoute("/games/")({
+  head: () => ({
+    meta: [
+      { title: "Каталоги бозиҳо — TAJ DONATOR | Донати Free Fire ва PUBG дар Тоҷикистон" },
+      { name: "description", content: "Каталоги бозиҳо дар TAJ DONATOR: Free Fire, PUBG Mobile, Mobile Legends ва дигар бозиҳо. Нархҳо бо сомонӣ ва роҳнамои пур кардани ID." },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
+      { property: "og:title", content: "Каталоги бозиҳо — TAJ DONATOR" },
+      { property: "og:description", content: "Free Fire, PUBG Mobile, Mobile Legends ва дигар бозиҳо дар Тоҷикистон." },
+      { property: "og:url", content: "https://taj-donator-storefront.vercel.app/games" },
+      { property: "og:type", content: "website" },
+    ],
+    links: [{ rel: "canonical", href: "https://taj-donator-storefront.vercel.app/games" }],
+  }),
   validateSearch: (search: Record<string, unknown>): GamesSearch => ({
     q: typeof search.q === "string" ? search.q : "",
     cat: typeof search.cat === "string" ? search.cat : "all",
